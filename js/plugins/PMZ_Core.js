@@ -223,6 +223,65 @@ PMZ.version = '0.2.0';
 PMZ.Utils = PMZ.Utils || {};
 
 // ============================================================================
+// PMZ.Engine - Auto-reparacion de modulos (PMZ_PokeUtiliti y amigos)
+// Si un archivo de plugins no llego a ejecutarse en el navegador (ej. que
+// PMZ_PokeUtiliti.js no cargara), el juego crasheaba con TypeErrors tipo
+// "PMZ.Pokedex undefined" o "PMZ.Encounter undefined". Este bloque intenta
+// recargar el archivo y, mientras tanto, instala stubs seguros para que el
+// juego nunca se rompa (pokedex/menu/encuentros degradan a no-op seguros).
+// ============================================================================
+PMZ.Engine = PMZ.Engine || {
+    _tried: false,
+
+    ensurePokeUtiliti: function() {
+        if (PMZ.Pokedex && PMZ.Encounter && typeof PMZ.Pokedex.allSpecies === 'function') {
+            return; // modulos completos: todo en orden
+        }
+        this.installSafeStubs();
+        if (!this._tried && typeof document !== 'undefined') {
+            this._tried = true;
+            var script = document.createElement('script');
+            script.src = 'js/plugins/PMZ_PokeUtiliti.js';
+            script.async = false;
+            document.head.appendChild(script);
+        }
+    },
+
+    installSafeStubs: function() {
+        PMZ.Pokedex = PMZ.Pokedex || {
+            allSpecies: function() { return []; },
+            seen: function() { return 0; },
+            caught: function() { return 0; },
+            isSeen: function() { return false; },
+            isCaught: function() { return false; },
+            registerSeen: function() {},
+            registerCaught: function() {},
+            registerAllSeen: function() {},
+            getDescription: function() { return 'No hay datos.'; },
+            search: function() { return []; },
+            getArea: function() { return []; }
+        };
+        PMZ.Encounter = PMZ.Encounter || {
+            addStep: function() { return false; },
+            rollWild: function() { return null; },
+            rollFish: function() { return null; },
+            _select: function() { return null; },
+            endBattle: function() {},
+            inBattle: false,
+            stepsSinceLast: 0
+        };
+    }
+};
+
+if (typeof Scene_Boot !== 'undefined' && typeof Scene_Boot.prototype.start === 'function') {
+    var _BootStart = Scene_Boot.prototype.start;
+    Scene_Boot.prototype.start = function() {
+        _BootStart.call(this);
+        PMZ.Engine.ensurePokeUtiliti();
+    };
+}
+
+// ============================================================================
 // MZ Compatibility Patch - Convierte args MV (x,y,w,h) a Rectangle de MZ
 // ============================================================================
 (function() {
@@ -292,6 +351,40 @@ PMZ.Utils = PMZ.Utils || {};
     PMZ.Utils.rect = function(x, y, w, h) {
         return new Rectangle(x || 0, y || 0, w || Graphics.boxWidth, h || Graphics.boxHeight);
     };
+
+    // Guard window opacity when System.json lacks advanced.windowOpacity
+    if (typeof Game_System !== 'undefined' && typeof Game_System.prototype.windowOpacity === 'function') {
+        var _GameSystemWindowOpacity = Game_System.prototype.windowOpacity;
+        Game_System.prototype.windowOpacity = function() {
+            var value = _GameSystemWindowOpacity.call(this);
+            return typeof value === 'number' ? value : 255;
+        };
+    }
+
+    // Fix black title background: scale recomputed once the image loads
+    if (typeof Scene_Title !== 'undefined' && typeof Bitmap !== 'undefined') {
+        var _SceneTitleCreateBackground = Scene_Title.prototype.createBackground;
+        Scene_Title.prototype.createBackground = function() {
+            _SceneTitleCreateBackground.call(this);
+            if (this._backSprite1) {
+                this._backSprite1.bitmap.addLoadListener(this.adjustBackground.bind(this));
+            }
+            if (this._backSprite2) {
+                this._backSprite2.bitmap.addLoadListener(this.adjustBackground.bind(this));
+            }
+        };
+        var _SceneBaseScaleSprite = Scene_Base.prototype.scaleSprite;
+        Scene_Base.prototype.scaleSprite = function(sprite) {
+            var w = sprite.bitmap ? sprite.bitmap.width : 0;
+            var h = sprite.bitmap ? sprite.bitmap.height : 0;
+            if (w > 0 && h > 0) {
+                _SceneBaseScaleSprite.call(this, sprite);
+            } else {
+                sprite.scale.x = 1;
+                sprite.scale.y = 1;
+            }
+        };
+    }
 })();
 
 // ============================================================================
@@ -1776,8 +1869,10 @@ PMZ.ItemIcons = {
     Game_Player.prototype.increaseSteps = function() {
         _increaseSteps.call(this);
         
-        if (PMZ.Encounter.addStep()) {
-            $gameTemp._pmzEncounter = true;
+        if (PMZ.Encounter && PMZ.Encounter.addStep) {
+            if (PMZ.Encounter.addStep()) {
+                $gameTemp._pmzEncounter = true;
+            }
         }
     };
     
