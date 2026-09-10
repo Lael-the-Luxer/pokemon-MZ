@@ -247,7 +247,7 @@ Game_Pokemon.prototype.canLearn = function(moveKey) {
     if (moveData && moveData.type) {
         if (this.types && this.types.indexOf(moveData.type) >= 0) return true;
     }
-    return true;
+    return false;
 };
 
 Game_Pokemon.prototype._pushMove = function(moveKey, moveData) {

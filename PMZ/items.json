@@ -4,28 +4,32 @@
     "name": "Poké Ball",
     "type": "ball",
     "price": 200,
-    "captureRate": 1
+    "captureRate": 1,
+    "icon": "poke-ball"
   },
   "greatball": {
     "id": 2,
     "name": "Great Ball",
     "type": "ball",
     "price": 600,
-    "captureRate": 1.5
+    "captureRate": 1.5,
+    "icon": "great-ball"
   },
   "ultraball": {
     "id": 3,
     "name": "Ultra Ball",
     "type": "ball",
     "price": 1200,
-    "captureRate": 2
+    "captureRate": 2,
+    "icon": "ultra-ball"
   },
   "masterball": {
     "id": 4,
     "name": "Master Ball",
     "type": "ball",
     "price": 0,
-    "captureRate": 255
+    "captureRate": 255,
+    "icon": "master-ball"
   },
   "potion": {
     "id": 5,
@@ -1116,6 +1120,7 @@
     "type": "ball",
     "price": 0,
     "captureRate": 1.5,
+    "icon": "safari-ball",
     "description": "Solo usable en la Zona Safari."
   },
   "redorb": {
@@ -1438,5 +1443,13 @@
     "berryStatBoost": "spDefense",
     "berryCondition": "low_hp",
     "description": "Aumenta Def.Esp. si PS son bajos."
+  },
+  "rarecandy": {
+    "id": 999,
+    "name": "Rare Candy",
+    "type": "candy",
+    "price": 10000,
+    "effect": "level_up",
+    "description": "Sube un pokemon un nivel. Puede provocar evolucion."
   }
 }

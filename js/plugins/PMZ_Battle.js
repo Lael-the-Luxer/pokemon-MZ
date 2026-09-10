@@ -944,6 +944,66 @@ Window_PMZ_BattleBag.prototype.setItems = function(items) {
     this.select(0);
 };
 
+Window_PMZ_BattleBag.prototype.setTabs = function(tab, items, balls) {
+    this._tab = tab || 'items';
+    this._itemsAll = items || [];
+    this._ballsAll = balls || [];
+    this._items = this._tab === 'balls' ? this._ballsAll : this._itemsAll;
+    this.refresh();
+    this.select(0);
+};
+
+Window_PMZ_BattleBag.prototype.switchTab = function(dir) {
+    if (!this._itemsAll) return;
+    var next = this._tab === 'items' ? 'balls' : 'items';
+    this._tab = next;
+    this._items = next === 'balls' ? this._ballsAll : this._itemsAll;
+    this.refresh();
+    this.select(0);
+};
+
+Window_PMZ_BattleBag.prototype._tabHeaderH = function() { return this._itemsAll ? 28 : 0; };
+
+Window_PMZ_BattleBag.prototype.itemRect = function(index) {
+    var rect = Window_Selectable.prototype.itemRect.call(this, index);
+    rect.y += this._tabHeaderH();
+    return rect;
+};
+
+Window_PMZ_BattleBag.prototype.drawTabHeader = function() {
+    if (!this._itemsAll) return;
+    var bmp = this.contents;
+    var tabW = 130, tabH = 24, y = 4;
+    var x1 = 34, x2 = x1 + tabW + 10;
+    var active = this._tab;
+    bmp.fillRect(x1, y, tabW, tabH, active === 'items' ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.55)');
+    bmp.fillRect(x2, y, tabW, tabH, active === 'balls' ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.55)');
+    bmp.fillRect(x1, y + tabH - 2, tabW, 2, active === 'items' ? '#f8d030' : 'rgba(255,255,255,0.15)');
+    bmp.fillRect(x2, y + tabH - 2, tabW, 2, active === 'balls' ? '#f8d030' : 'rgba(255,255,255,0.15)');
+    bmp.fontSize = 18;
+    this.changeTextColor(active === 'items' ? '#000000' : '#9a9a9a');
+    bmp.drawText('OBJETOS', x1, y + 1, tabW, tabH, 'center');
+    this.changeTextColor(active === 'balls' ? '#000000' : '#9a9a9a');
+    bmp.drawText('POKEBOLAS', x2, y + 1, tabW, tabH, 'center');
+    this.changeTextColor('#f8d030');
+    bmp.fontSize = 20;
+    bmp.drawText('<', 8, y, 20, tabH, 'center');
+    bmp.drawText('>', x2 + tabW + 8, y, 20, tabH, 'center');
+    this.changeTextColor('#ffffff');
+    bmp.fontSize = 22;
+};
+
+var _PMZBagUpdate = Window_PMZ_BattleBag.prototype.update;
+Window_PMZ_BattleBag.prototype.update = function() {
+    if (this.isOpenAndActive() && this._itemsAll) {
+        if (Input.isRepeated('left') || Input.isRepeated('right')) {
+            this.switchTab(1);
+            return;
+        }
+    }
+    _PMZBagUpdate.call(this);
+};
+
 Window_PMZ_BattleBag.prototype.maxItems = function() { return this._items.length || 1; };
 Window_PMZ_BattleBag.prototype.itemHeight = function() { return 32; };
 
@@ -996,6 +1056,7 @@ Window_PMZ_BattleBag.prototype.getSelected = function() {
 Window_PMZ_BattleBag.prototype.refresh = function() {
     this.contents.clear();
     this.drawAllItems();
+    this.drawTabHeader();
 };
 
 // ============================================================================
@@ -1072,6 +1133,15 @@ Window_PMZ_BattleParty.prototype.refresh = function() {
     this.contents.clear();
     this.drawAllItems();
 };
+
+// Confirmacion con un solo clic en las ventanas de batalla (como el menu de comandos)
+var _PMZTouchOkProto = function(proto) {
+    proto.isTouchOkEnabled = function() { return this.isOkEnabled(); };
+};
+_PMZTouchOkProto(Window_PMZ_BattleFight.prototype);
+_PMZTouchOkProto(Window_PMZ_BattleBag.prototype);
+_PMZTouchOkProto(Window_PMZ_BattleParty.prototype);
+_PMZTouchOkProto(Window_PMZ_TargetSelect.prototype);
 
 // ============================================================================
 // ============================================================================
@@ -1420,12 +1490,29 @@ Scene_PMZ_Battle.prototype.update = function() {
     if (this._wildHP2) this._wildHP2.update();
     if (this._playerHP) this._playerHP.update();
     if (this._playerHP2) this._playerHP2.update();
-    if (this._msgWindow) this._msgWindow.update();
-    if (this._cmdWindow && this._cmdWindow.visible) this._cmdWindow.update();
-    if (this._fightWindow && this._fightWindow.visible) this._fightWindow.update();
-    if (this._bagWindow && this._bagWindow.visible) this._bagWindow.update();
-    if (this._partyWindow && this._partyWindow.visible) this._partyWindow.update();
-    if (this._targetWindow && this._targetWindow.visible) this._targetWindow.update();
+    if (this._msgWindow) {
+        try { this._msgWindow.update(); } catch (e) { console.error('[PMZ] msgWindow update:', e.message); }
+    }
+    if (this._cmdWindow && this._cmdWindow.visible) {
+        if (this._recentWindow === this._cmdWindow) { this._recentWindow = null; }
+        else { try { this._cmdWindow.update(); } catch (e) { console.error('[PMZ] cmdWindow update:', e.message); } }
+    }
+    if (this._fightWindow && this._fightWindow.visible) {
+        if (this._recentWindow === this._fightWindow) { this._recentWindow = null; }
+        else { try { this._fightWindow.update(); } catch (e) { console.error('[PMZ] fightWindow update:', e.message); } }
+    }
+    if (this._bagWindow && this._bagWindow.visible) {
+        if (this._recentWindow === this._bagWindow) { this._recentWindow = null; }
+        else { try { this._bagWindow.update(); } catch (e) { console.error('[PMZ] bagWindow update:', e.message); } }
+    }
+    if (this._partyWindow && this._partyWindow.visible) {
+        if (this._recentWindow === this._partyWindow) { this._recentWindow = null; }
+        else { try { this._partyWindow.update(); } catch (e) { console.error('[PMZ] partyWindow update:', e.message); } }
+    }
+    if (this._targetWindow && this._targetWindow.visible) {
+        if (this._recentWindow === this._targetWindow) { this._recentWindow = null; }
+        else { try { this._targetWindow.update(); } catch (e) { console.error('[PMZ] targetWindow update:', e.message); } }
+    }
     if (this._currentAnimation) this._currentAnimation.update();
     if (this._tweens || this._fxSprites) this._advanceFX();
 
@@ -1491,6 +1578,7 @@ Scene_PMZ_Battle.prototype.showCommandWindow = function() {
     }
     this._cmdWindow.show();
     this._cmdWindow.activate();
+    this._recentWindow = this._cmdWindow;
     this._cmdWindow.select(0);
     this._fightWindow.hide();
     this._fightWindow.deactivate();
@@ -1801,6 +1889,7 @@ Scene_PMZ_Battle.prototype.updatePlayerTargetSelect = function() {
             this._targetWindow.setTargets(targets);
             this._targetWindow.show();
             this._targetWindow.activate();
+            this._recentWindow = this._targetWindow;
             this._targetSelectStep = 1;
             break;
         case 1:
@@ -1939,24 +2028,26 @@ Scene_PMZ_Battle.prototype.onCommandOk = function() {
 Scene_PMZ_Battle.prototype.showBag = function(filter) {
     var bag = $gamePMZ.itemBag();
     var items = [];
+    var balls = [];
     for (var key in bag) {
         if (bag.hasOwnProperty(key)) {
             var iData = PMZ.Data.item(key);
             if (!iData) continue;
-            if (filter === 'ball') {
-                if (iData.type !== 'ball') continue;
-            } else {
-                if (iData.type !== 'medicine' && iData.type !== 'battle' && iData.effect !== 'escape') continue;
+            var entry = { key: key, count: bag[key] };
+            if (iData.type === 'ball') {
+                balls.push(entry);
+            } else if (iData.type === 'medicine' || iData.type === 'battle' || iData.effect === 'escape') {
+                items.push(entry);
             }
-            items.push({ key: key, count: bag[key] });
         }
     }
 
-    this._bagWindow.setItems(items);
+    this._bagWindow.setTabs(filter === 'ball' ? 'balls' : 'items', items, balls);
     this._cmdWindow.hide();
     this._cmdWindow.deactivate();
     this._bagWindow.show();
     this._bagWindow.activate();
+    this._recentWindow = this._bagWindow;
     this._msgWindow.setText('Que objeto usar?');
     this._state = 'subMenu';
 };
@@ -1977,6 +2068,7 @@ Scene_PMZ_Battle.prototype.showFight = function() {
     this._cmdWindow.deactivate();
     this._fightWindow.show();
     this._fightWindow.activate();
+    this._recentWindow = this._fightWindow;
     this._msgWindow.setText('Selecciona un movimiento');
     this._state = 'subMenu';
 };
@@ -2039,7 +2131,13 @@ Scene_PMZ_Battle.prototype.onFightOk = function() {
     }
 
     var move = this._fightWindow.getMove();
-    if (!move || move.pp <= 0) {
+    if (!move) {
+        SoundManager.playBuzzer();
+        this._msgWindow.setText('Elige un movimiento valido');
+        return;
+    }
+    if (move.pp <= 0) {
+        SoundManager.playBuzzer();
         this._msgWindow.setText('Sin PP!');
         this._waitCount = 30;
         return;
@@ -3177,6 +3275,7 @@ Scene_PMZ_Battle.prototype.showParty = function() {
     this._cmdWindow.deactivate();
     this._partyWindow.show();
     this._partyWindow.activate();
+    this._recentWindow = this._partyWindow;
     this._partyWindow.select(0);
     this._msgWindow.setText('Elige un Pokemon');
     this._state = 'subMenu';

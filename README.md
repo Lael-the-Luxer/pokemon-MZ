@@ -34,7 +34,7 @@ PMZ convierte RPG Maker MZ en un motor Pokémon completo: batallas, captura, evo
 
 ## Estado
 
-**482 tests automatizados** verifican la lógica del motor (`npm test`). Funcional y estable hoy.
+**1056 tests automatizados** verifican la lógica del motor (`npm test`). Funcional y estable hoy.
 
 ## Documentación
 

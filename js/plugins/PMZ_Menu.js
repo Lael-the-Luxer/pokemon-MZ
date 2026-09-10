@@ -355,6 +355,23 @@ Window_PMZ_PartyList.prototype.drawItem = function(index) {
         return;
     }
 
+    if (PMZ.Pokemon.isEgg(pkmn)) {
+        var iconW = 36;
+        var ix = rect.x + 4;
+        var iy = rect.y + (this.itemHeight() - iconW) / 2;
+        PMZ.Icons.drawIcon(this.contents, null, ix, iy, iconW, iconW, '', this.refresh.bind(this));
+        var x = rect.x + 4 + iconW + 6;
+        var y = rect.y + 6;
+        this.contents.fontSize = 20;
+        this.changeTextColor('#f8d030');
+        this.drawText('Huevo', x, y, rect.width - iconW - 20, 'left');
+        this.resetTextColor();
+        this.contents.fontSize = 16;
+        this.drawText('???' + '/' + '???', x, y + 22, 80, 'left');
+        this.contents.fontSize = 22;
+        return;
+    }
+
     var iconW = 36;
     var ix = rect.x + 4;
     var iy = rect.y + (this.itemHeight() - iconW) / 2;
@@ -923,6 +940,12 @@ Scene_PMZ_Party.prototype.onPartyOk = function() {
     var pkmn = $gamePMZ.party()[index];
     if (!pkmn) return;
 
+    if (PMZ.Pokemon.isEgg(pkmn)) {
+        SoundManager.playBuzzer();
+        this._partyWindow.activate();
+        return;
+    }
+
     if (this._moveMode) {
         var src = this._moveSource;
         if (src === index) {
@@ -956,7 +979,7 @@ Scene_PMZ_Party.prototype.onPartyOk = function() {
 
 Scene_PMZ_Party.prototype.updateInfoWindows = function() {
     var pkmn = this._selectedPkmn;
-    if (!pkmn) return;
+    if (!pkmn || pkmn.isEgg) return;
     this._statsWindow.setPokemon(pkmn);
     this._partySprite.setPokemon(pkmn);
 };
@@ -964,10 +987,12 @@ Scene_PMZ_Party.prototype.updateInfoWindows = function() {
 Scene_PMZ_Party.prototype.onSummary = function() {
     var idx = this._partyWindow.index();
     var pkmn = $gamePMZ.party()[idx] || null;
-    if (pkmn) {
+    if (pkmn && !pkmn.isEgg) {
         this._selectedPkmn = pkmn;
         PMZ.Menu._summaryIndex = idx;
         SceneManager.push(Scene_PMZ_Summary);
+    } else {
+        SoundManager.playBuzzer();
     }
 };
 
@@ -1044,13 +1069,11 @@ Window_PMZ_SummaryTabs.prototype.maxItems = function() { return 5; };
 Window_PMZ_SummaryTabs.prototype.itemHeight = function() { return 36; };
 
 Window_PMZ_SummaryTabs.prototype.drawItem = function(index) {
-    var rect = this.itemRect(index);
-    var commands = ['Stats', 'Movimientos', 'IV/EV', 'Datos', 'Info'];
-    this.contents.fontSize = 18;
-    this.changeTextColor(this.index() === index ? '#f8d030' : '#ffffff');
-    this.drawText(commands[index] || '---', rect.x, rect.y + 8, rect.width, 'center');
+    var cmd = this._list && this._list[index];
+    if (!cmd) return;
+    this.changeTextColor(this.index() === index ? '#ffd24a' : '#ece3c8');
+    this.drawText(cmd.name, this.itemRect(index).x, this.itemRect(index).y + 8, this.itemRect(index).width, 'center');
     this.resetTextColor();
-    this.contents.fontSize = 22;
 };
 
 // ============================================================================
@@ -2085,6 +2108,11 @@ Scene_PMZ_Party.prototype.onItem = function() {
 Scene_PMZ_Party.prototype.onItemOk = function() {
     var item = this._itemWindow.item();
     if (!item) return;
+    var pkmn = this._selectedPkmn;
+    if (!pkmn || pkmn.isEgg) {
+        SoundManager.playBuzzer();
+        return;
+    }
     var data = PMZ.Data.item(item.key);
     if (!data) return;
     this._itemWindow.hide();
@@ -2111,7 +2139,7 @@ Scene_PMZ_Party.prototype.onItemCancel = function() {
 // ============================================================================
 Scene_PMZ_Party.prototype.onEquip = function() {
     var pkmn = this._selectedPkmn;
-    if (!pkmn) { SoundManager.playBuzzer(); return; }
+    if (!pkmn || pkmn.isEgg) { SoundManager.playBuzzer(); return; }
 
     // Show unequip if Pokemon has equipped items
     var equipped = PMZ.HoldItems.heldItems(pkmn);
@@ -2148,7 +2176,7 @@ Scene_PMZ_Party.prototype.onEquipOk = function() {
     var item = this._equipWindow.item();
     if (!item) return;
     var pkmn = this._selectedPkmn;
-    if (!pkmn) return;
+    if (!pkmn || pkmn.isEgg) return;
 
     if (PMZ.HoldItems.equip(pkmn, item.key)) {
         var itemName = PMZ.Utils.capitalize(item.key);
@@ -2172,6 +2200,7 @@ Scene_PMZ_Party.prototype.onEquipCancel = function() {
 };
 
 Scene_PMZ_Party.prototype.showEquippedItems = function(pkmn) {
+    if (!pkmn || pkmn.isEgg) return;
     var items = PMZ.HoldItems.heldItems(pkmn);
     if (items.length === 0) return;
 
@@ -2192,7 +2221,7 @@ Scene_PMZ_Party.prototype.onUnequipOk = function() {
     var item = this._unequipWindow.item();
     if (!item) return;
     var pkmn = this._selectedPkmn;
-    if (!pkmn) return;
+    if (!pkmn || pkmn.isEgg) return;
 
     if (PMZ.HoldItems.unequip(pkmn, item.key)) {
         var itemName = PMZ.Utils.capitalize(item.key);

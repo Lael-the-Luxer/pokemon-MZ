@@ -1,0 +1,391 @@
+{
+    "style": 2,
+    "styles": [
+        {
+            "name": "base",
+            "hpWindow": {
+                "bgScale": 1,
+                "pokeballScale": 0.25,
+                "wildHP": {
+                    "x": 10,
+                    "y": 10
+                },
+                "playerHP": {
+                    "x": "w - 280",
+                    "y": "h - 260"
+                },
+                "wildHP2": {
+                    "x": "4",
+                    "y": 4
+                },
+                "playerHP2": {
+                    "x": "w * 0.40",
+                    "y": ""
+                }
+            },
+            "pokeball": {
+                "wildX": 65,
+                "playerX": 25,
+                "y": 34
+            },
+            "hpFill": {
+                "x": 25,
+                "y": 30,
+                "width": 135,
+                "height": 14,
+                "colors": {
+                    "high": "#48c848",
+                    "mid": "#f8d030",
+                    "low": "#f85858",
+                    "highThreshold": 0.5,
+                    "lowThreshold": 0.25
+                }
+            },
+            "xpFill": {
+                "x": 42,
+                "y": 75,
+                "width": 200,
+                "height": 6,
+                "color": "#4890c8"
+            },
+            "textSprite": {
+                "x": 25,
+                "y": 0,
+                "width": 145,
+                "height": 60
+            },
+            "text": {
+                "name": {
+                    "x": 120,
+                    "y": 10,
+                    "font": "bold 12px GameFont",
+                    "color": "#ffffff",
+                    "outline": "rgba(0,0,0,0.7)",
+                    "outlineWidth": 3
+                },
+                "hpLabel": {
+                    "x": 30,
+                    "y": 12,
+                    "font": "9px GameFont",
+                    "color": "#aaaaaa",
+                    "outline": "rgba(0,0,0,0.5)",
+                    "outlineWidth": 2
+                },
+                "hpNumbers": {
+                    "x": 180,
+                    "y": 55,
+                    "font": "10px GameFont",
+                    "color": "#ffffff",
+                    "outline": "rgba(0,0,0,0.7)",
+                    "outlineWidth": 3,
+                    "wildVisible": false
+                },
+                "level": {
+                    "x": 190,
+                    "y": 10,
+                    "font": "9px GameFont",
+                    "color": "#aaaaaa",
+                    "outline": "rgba(0,0,0,0.5)",
+                    "outlineWidth": 2
+                },
+                "status": {
+                    "x": 60,
+                    "y": 44,
+                    "font": "9px GameFont",
+                    "faintedColor": "#f85858",
+                    "statusColor": "#f8a030",
+                    "color": "#ffffff"
+                },
+                "player": {
+                    "name": {
+                        "x": 90,
+                        "y": 10
+                    }
+                }
+            },
+            "commands": {
+                "scale": 1,
+                "x": "w - 280",
+                "y": "h - 160",
+                "gap": 8,
+                "fontSize": 18,
+                "textY": 18,
+                "textOutline": 3,
+                "selectorY": 62,
+                "touchHeight": 74,
+                "face": {
+                    "images": {
+                        "0": "battle1",
+                        "1": "mochila",
+                        "2": "pokemons",
+                        "3": "battle1",
+                        "4": "huirpng"
+                    }
+                }
+            },
+            "message": {
+                "x": "w - 805",
+                "y": "h - 150",
+                "width": 520,
+                "height": 100
+            }
+        },
+        {
+            "name": "experimental",
+            "hpWindow": {
+                "bgScale": 1,
+                "pokeballScale": 0.25,
+                "wildHP": {
+                    "x": 10,
+                    "y": 10
+                },
+                "playerHP": {
+                    "x": "w - 280",
+                    "y": "h - 260"
+                },
+                "wildHP2": {
+                    "x": "4",
+                    "y": 4
+                },
+                "playerHP2": {
+                    "x": "w * 0.40",
+                    "y": ""
+                }
+            },
+            "pokeball": {
+                "wildX": 65,
+                "playerX": 25,
+                "y": 34
+            },
+            "hpFill": {
+                "x": 8,
+                "y": 26,
+                "width": 161,
+                "height": 14,
+                "colors": {
+                    "high": "#48c848",
+                    "mid": "#f8d030",
+                    "low": "#f85858",
+                    "highThreshold": 0.5,
+                    "lowThreshold": 0.25
+                }
+            },
+            "xpFill": {
+                "x": 42,
+                "y": 75,
+                "width": 200,
+                "height": 6,
+                "color": "#4890c8"
+            },
+            "textSprite": {
+                "x": 25,
+                "y": 0,
+                "width": 145,
+                "height": 60
+            },
+            "text": {
+                "name": {
+                    "x": 60,
+                    "y": 3,
+                    "font": "bold 12px GameFont",
+                    "color": "#ffffff",
+                    "outline": "rgba(0,0,0,0.7)",
+                    "outlineWidth": 2
+                },
+                "hpLabel": {
+                    "x": 4,
+                    "y": 32,
+                    "font": "9px GameFont",
+                    "color": "#aaaaaa",
+                    "outline": "rgba(0,0,0,0.5)",
+                    "outlineWidth": 2
+                },
+                "hpNumbers": {
+                    "x": 95,
+                    "y": 31,
+                    "font": "10px GameFont",
+                    "color": "#ffffff",
+                    "outline": "rgba(0,0,0,0.7)",
+                    "outlineWidth": 3
+                },
+                "level": {
+                    "x": 32,
+                    "y": 4,
+                    "font": "9px GameFont",
+                    "color": "#aaaaaa",
+                    "outline": "rgba(0,0,0,0.5)",
+                    "outlineWidth": 2
+                },
+                "status": {
+                    "x": 60,
+                    "y": 40,
+                    "font": "9px GameFont",
+                    "faintedColor": "#f85858",
+                    "statusColor": "#f8a030",
+                    "color": "#ffffff"
+                },
+                "player": {
+                    "name": {
+                        "x": 90,
+                        "y": 10
+                    }
+                }
+            },
+            "commands": {
+                "scale": 1,
+                "x": "w - 280",
+                "y": "h - 160",
+                "gap": 8,
+                "fontSize": 18,
+                "textY": 18,
+                "textOutline": 3,
+                "selectorY": 62,
+                "touchHeight": 74,
+                "face": {
+                    "images": {
+                        "0": "battle1",
+                        "1": "mochila",
+                        "2": "pokemons",
+                        "3": "battle1",
+                        "4": "huirpng"
+                    }
+                }
+            },
+            "message": {
+                "x": "w - 805",
+                "y": "h - 150",
+                "width": 520,
+                "height": 100
+            }
+        },
+        {
+            "name": "nuevo",
+            "hpWindow": {
+                "bgScale": 1,
+                "pokeballScale": 0.25,
+                "wildHP": {
+                    "x": 10,
+                    "y": 10
+                },
+                "playerHP": {
+                    "x": "w - 280",
+                    "y": "h - 260"
+                },
+                "wildHP2": {
+                    "x": "4",
+                    "y": 4
+                },
+                "playerHP2": {
+                    "x": "w * 0.40",
+                    "y": ""
+                }
+            },
+            "pokeball": {
+                "wildX": 65,
+                "playerX": 25,
+                "y": 34
+            },
+            "hpFill": {
+                "x": 25,
+                "y": 30,
+                "width": 135,
+                "height": 14,
+                "colors": {
+                    "high": "#48c848",
+                    "mid": "#f8d030",
+                    "low": "#f85858",
+                    "highThreshold": 0.5,
+                    "lowThreshold": 0.25
+                }
+            },
+            "xpFill": {
+                "x": 42,
+                "y": 75,
+                "width": 200,
+                "height": 6,
+                "color": "#4890c8"
+            },
+            "textSprite": {
+                "x": 25,
+                "y": 0,
+                "width": 145,
+                "height": 60
+            },
+            "text": {
+                "name": {
+                    "x": 120,
+                    "y": 10,
+                    "font": "bold 12px GameFont",
+                    "color": "#ffffff",
+                    "outline": "rgba(0,0,0,0.7)",
+                    "outlineWidth": 3
+                },
+                "hpLabel": {
+                    "x": 30,
+                    "y": 12,
+                    "font": "9px GameFont",
+                    "color": "#aaaaaa",
+                    "outline": "rgba(0,0,0,0.5)",
+                    "outlineWidth": 2
+                },
+                "hpNumbers": {
+                    "x": 180,
+                    "y": 55,
+                    "font": "10px GameFont",
+                    "color": "#ffffff",
+                    "outline": "rgba(0,0,0,0.7)",
+                    "outlineWidth": 3,
+                    "wildVisible": false
+                },
+                "level": {
+                    "x": 190,
+                    "y": 10,
+                    "font": "9px GameFont",
+                    "color": "#aaaaaa",
+                    "outline": "rgba(0,0,0,0.5)",
+                    "outlineWidth": 2
+                },
+                "status": {
+                    "x": 60,
+                    "y": 44,
+                    "font": "9px GameFont",
+                    "faintedColor": "#f85858",
+                    "statusColor": "#f8a030",
+                    "color": "#ffffff"
+                },
+                "player": {
+                    "name": {
+                        "x": 90,
+                        "y": 10
+                    }
+                }
+            },
+            "commands": {
+                "scale": 1,
+                "x": "w - 280",
+                "y": "h - 160",
+                "gap": 8,
+                "fontSize": 18,
+                "textY": 18,
+                "textOutline": 3,
+                "selectorY": 62,
+                "touchHeight": 74,
+                "face": {
+                    "images": {
+                        "0": "battle1",
+                        "1": "mochila",
+                        "2": "pokemons",
+                        "3": "battle1",
+                        "4": "huirpng"
+                    }
+                }
+            },
+            "message": {
+                "x": "w - 805",
+                "y": "h - 150",
+                "width": 520,
+                "height": 100
+            }
+        }
+    ]
+}

@@ -14,7 +14,8 @@
       "suffixSprite": true,
       "suffixIcon": true,
       "description": "Transformación que potencia al Pokémon.",
-      "message": "{name} ha mega evolucionado!"
+      "message": "{name} ha mega evolucionado!",
+      "animColor": "#f8a0d8"
     },
     {
       "key": "primal",
@@ -30,7 +31,8 @@
       "suffixSprite": true,
       "suffixIcon": true,
       "description": "Retorna al Pokémon a su forma primigenia.",
-      "message": "{name} ha recuperado su forma primigenia!"
+      "message": "{name} ha recuperado su forma primigenia!",
+      "animColor": "#f8b0a0"
     }
   ]
 }

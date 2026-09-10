@@ -1,24 +1,164 @@
 # PMZ — Pokémon Essential para RPG Maker MZ
 
-**Versión:** v0.9.14.4 (Animación de mecánicas) → v0.9.14.3 (Resumen reencuadrado + fix icono de esquina) → v0.9.14.2 (Icons en tienda + fixes UI)
+**Versión:** v0.9.19 (BattleUI2 Config-driven) → v0.9.18 (BattleUI Sprite-based) → v0.9.17 (Extracción PMZ_PokeUtiliti) → v0.9.16 (Extracción PMZ.Effects + PMZ.Abilities) → v0.9.15 (Modularización PMZ.Battle) → v0.9.14.4 (Animación de mecánicas)
 **Estado del motor:** ✅ Listo para crear contenido (mapas, eventos, historia)
 **Estado del editor:** ✅ Edición visual de todos los JSON desde el navegador
-**Estado de calidad:** ✅ Suites de tests unitarios con `node:test` (482 tests, `npm test`)
+**Estado de calidad:** ✅ Suites de tests unitarios con `node:test` (1056 tests, `npm test`)
 
 ## Ficha Técnica
 
 | Métrica | Valor |
 |---|---|
-| **Plugins** | 4 (`PMZ_Core.js`, `PMZ_GamePokemon.js`, `PMZ_BattleCore.js`, `PMZ_Battle.js`) + `PMZ_Menu.js` |
-| **Líneas de código** | ~12.400 |
+| **Plugins** | 7 (6 core + 1 opcional: `PMZ_Core.js` ~2200 líneas, `PMZ_GamePokemon.js`, `PMZ_PokeUtiliti.js` ~900 líneas, `PMZ_BattleCore.js` ~1870 líneas, `PMZ_Battle.js`, `PMZ_Menu.js`, `PMZ_BattleUI.js` ~500 líneas [opcional]) |
+| **Líneas de código** | ~12.500 |
 | **Archivos de datos** | 11 JSON (mechanics, items, pokemon, moves, abilities, types, trainers, encounters, config, badges, icons) |
 | **Especies Pokémon** | 386 (Gen 1 + Gen 2 + Gen 3 Hoenn completa: Treecko → Deoxys) |
 | **Movimientos** | 316 (Gen 1 + Gen 2 + 41 Gen 3: leafblade, blastburn, bulkup, dragonclaw, overheat, meteor mash, etc.) |
-| **Objetos** | 163 (Gen 1 + Gen 2 + 24 Gen 3: type-boost items, shellbell, whiteherb, deepseatooth, pinch berries, etc.) |
+| **Objetos** | 164 (Gen 1 + Gen 2 + 24 Gen 3: type-boost items, shellbell, whiteherb, deepseatooth, pinch berries, rare candy, etc.) |
 | **Habilidades** | 113 (Gen 1 + Gen 2 + 15 Gen 3: truant, forecast, colorchange, purepower, normalize, etc.) |
 | **Entrenadores** | 60 (Kanto + Johto + 22 Hoenn: Roxanne → Juan, Elite 4, Steven, regulares) |
 | **Efectos de movimiento implementados** | 63 (recoil, drain, OHKO, multi-hit, fixed damage, trap, weather, etc.) |
-| **Tests unitarios** | 482 (`node --test`, sin dependencias) en `tests/` sobre datos reales de `PMZ/*.json`, incl. barrido de cobertura (316 movimientos + 113 habilidades) |
+| **Tests unitarios** | 1056 (`node --test`, sin dependencias) en `tests/` sobre datos reales de `PMZ/*.json`, incl. barrido de cobertura (316 movimientos + 113 habilidades) + tests directos de PMZ.Effects, PMZ.Abilities, PMZ.Evolution, PMZ.Daycare, PMZ.Encounter, PMZ.Berries, PMZ.HoldItems + tests de integración cross-module, gameplay, items fuera de batalla + tests de estilos/posiciones del BattleUI (battleui_styles) |
+
+## v0.9.19 — BattleUI2 Config-driven (UI de combate personalizada)
+
+### Menú de comandos con imágenes propias (`Sprite_BattleUI2_CommandMenu`)
+- **4 botones fijos** en cuadrícula 2×2 (LUCHAR / MOCHILA / POKEMON / HUIR). El botón BALL se eliminó del menú, lo que evita que POKEMON se salga de la pantalla en modo captura.
+- Imágenes por botón (128×44, marcos sin texto) en `img/pictures/Battel_UI2/`: `battle1.png`, `mochila.png`, `pokemons.png`, `huirpng.png`. Mapeo índice → asset en config `commands.face.images` (`{"0":"battle1","1":"mochila","2":"pokemons","3":"battle1","4":"huirpng"}`).
+- Dibujado 1:1 de cada imagen sobre su celda (sin 9-slice ni recortes); carga diferida con re-fetch y redibujado al terminar de cargar (`_watchButtonBoxes`).
+- Navegación mixta: teclado (↑↓←→ + Z/X) y **clic único**. El procesado de `ok`/`cancel` ocurre antes que las flechas (evita que una repetición de flecha se coma el Enter).
+- Botón HUIR se mapea al índice 4 (nunca 3, para no confundir con la antigua BALL).
+
+### Mochila con pestañas Objetos / Pokebolas (`Window_PMZ_BattleBag`)
+- Divisor superior con dos pestañas: **OBJETOS** y **POKEBOLAS**, intercambiables con ← → (flechas `< >` amarillas a los lados).
+- Pestaña activa resaltada: fondo blanco, texto negro, subrayado amarillo; inactiva oscura con texto gris.
+- `showBag` clasifica la mochila por tipo: `ball` → pestaña Pokebolas; medicina/battle/escape → Objetos.
+- Las Pokébolas se usan desde la mochila (pestaña Pokebolas), sustituyendo al botón BALL del menú.
+
+### Config (PMZ/battleui_config.json, 3 estilos activos)
+- Caja de mensaje final: `message { "x": "w - 805", "y": "h - 150", "width": 520, "height": 100 }` → x=11 (ocupa 11..531, sin desbordes).
+- Barra de XP conectada a configuración: `xpFill { "x": 65, "y": 75, "width": 200, "height": 6, "color": "#4890c8" }`. Antes era código duro y el config era letra muerta.
+- Nombre del jugador movible con `text.player.name { "x": 90, "y": 10 }` (solo la caja del jugador; la caja rival sigue usando `text.name`).
+
+### Bug fixes
+- **Doble disparo de Z (menú se abría y ejecutaba el primer movimiento el mismo frame):** guard de 1 frame `_recentWindow` en `Scene_PMZ_Battle.prototype.update`; la ventana recién abierta (fight/bag/party/target/cmd) se salta su `update()` esa frame para no releer la misma pulsación.
+- **Encabezado de pestañas invisible:** existían dos `Window_PMZ_BattleBag.prototype.refresh` (el alias era sobrescrito por el `refresh` original) → unificado en un único `refresh` que dibuja ítems + encabezado.
+- **`TypeError: bmp.changeTextColor is not a function`:** `changeTextColor` es método de la ventana (no del bitmap); corregido a `this.changeTextColor`.
+- **Slot de movimiento vacío (`---`):** suena buzzer y muestra "Elige un movimiento valido" (antes el engañoso "Sin PP!"). El "Sin PP!" solo aparece si el movimiento existe y tiene 0 PP.
+- **Confirmación con un solo clic** en las ventanas de lucha/mochila/equipo/objetivo (`isTouchOkEnabled`): antes hacían falta dos clics (el primero solo movía el cursor), lo que se percibía como interfaz congelada.
+- **Red antiapoloneses:** los `update()` de cada ventana de batalla van envueltos en try/catch con log `[PMZ] ... update:`; si algún error de render ocurre por frame ya no congela el juego de forma silenciosa.
+
+### Tests
+- Suite ampliada a **1056 tests** (`npm test`) con nuevos tests de estilos/posiciones del BattleUI (`tests/battleui_styles.test.js`), todos en verde.
+- Verificación manual adicional con harnesses (`/tmp/opencode/*.js`): clic/teclado en los 4 comandos, clasificación de pestañas de la mochila y simulación del slot vacío (tras el aviso, el menú sigue respondiendo y atacando).
+
+## v0.9.18 — BattleUI Sprite-based (Opcional)
+
+### Nuevo plugin: PMZ_BattleUI.js (estilo visual alternativo)
+- **No modifica PMZ_Battle.js** - funciona via monkey-patch opcional
+- Activa con `PMZ.BattleUI.activate()` en un event command o script
+- Desactiva con `PMZ.BattleUI.deactivate()` para volver al estilo RPG Maker original
+- Si no se activa, PMZ_Battle.js funciona exactamente igual que antes
+
+### Asset loader: PMZ.BattleUI
+- Extrae regiones de `Combat assets.png` (1536x1024) como bitmaps individuales
+- Caché de 16 assets en `img/battle_ui/`
+
+### Sprites UI
+- **Sprite_BattleUI_HpBar**: barra de HP estilo Gen 1 con pokeball, nombre, nivel, estado, barra de HP animada, barra de XP
+- **Sprite_BattleUI_CommandMenu**: menú de comandos con botones sprite (FIGHT, BAG, POKEMON, RUN, BALL) con selector visual
+
+### Assets extraídos (`img/battle_ui/`)
+- Fondo: `bg_forest.png` (1536x1024)
+- HP: `hp_window_left.png`, `hp_window_right.png`, `hp_track.png`, `hp_fill_green.png`, `pokeball_hp.png`, `pokeball_level.png`
+- XP: `xp_track.png`
+- Botones: `btn_fight.png`, `btn_bag.png`, `btn_run.png`, `btn_pokemon.png`, `btn_ball.png`, `btn_back.png`
+
+### PMZ_Battle.js sin cambios
+- Archivo original no modificado - BattleUI es 100% opcional
+- 956 tests existentes pasan sin cambios
+
+## v0.9.17 — Extracción PMZ_PokeUtiliti
+
+### Nuevo plugin: PMZ_PokeUtiliti.js
+- Se extrajeron 6 módulos de PMZ_Core.js a un nuevo archivo `PMZ_PokeUtiliti.js` (~900 líneas):
+  - **PMZ.HoldItems** (154 líneas): objetos equipados, efectos en daño/fin de turno/velocidad/evasión
+  - **PMZ.Berries** (74 líneas): sistema de bayas data-driven con fallback legacy
+  - **PMZ.Evolution** (175 líneas): evolución por nivel/piedra/comercio/felicidad/objeto/belleza/stats
+  - **PMZ.Daycare** (263 líneas): sistema de crianza, grupos huevo, IVs, naturaleza, egg moves
+  - **PMZ.Encounter** (115 líneas): encuentros salvajes por mapa/región/terreno, pesca
+  - **PMZ.Pokedex** (99 líneas): registro visto/caught, descripciones, búsqueda, áreas
+- PMZ_Core.js: 3098 → 2193 líneas (-896, **-50% del total original de 4457**)
+- Load order: PMZ_Core → PMZ_GamePokemon → **PMZ_PokeUtiliti** → PMZ_BattleCore
+
+### Bug fix
+- **PMZ.Berries**: `berryHealPp` ahora lee también `berryRestorePP` del JSON (leppaberry no funcionaba por nombre de campo inconsistente)
+
+### Nuevas features
+- **Rare Candy** (items.json): objeto `type: "candy"` que sube 1 nivel y evoluciona si aplica. Handler en `useItem` para `type: "candy"`
+
+### Nuevos tests (182 tests nuevos en esta sesión)
+- **`tests/evolution.test.js`** (17 tests): checkLevel, checkStone, checkTrade, checkHappiness, checkItem, checkBeauty, checkAll, evolve
+- **`tests/daycare.test.js`** (15 tests): getEggGroups, compatible, deposit/withdraw, produceEgg, hatchCheck, createEgg
+- **`tests/encounter.test.js`** (10 tests): _select, endBattle, addStep, rollWild, rollFish
+- **`tests/berries.test.js`** (14 tests): apply (status cure, HP heal, PP heal, legacy, edge cases), consume
+- **`tests/holditems.test.js`** (33 tests): maxSlots, canEquip, equip/unequip, hasItem, modifyAttack, afterAttack, speedMultiplier, endOfTurn, surviveKO, tryFlinchOnHit, evasionMultiplier, getItemData
+- **`tests/crossmodule.test.js`** (22 tests): flujos completos HoldItems+Battle, Berries+HoldItems, Evolution+HoldItems, Daycare+Evolution, Encounter+Pokedex, persistencia cross-module, edge cases
+- **`tests/gameplay.test.js`** (33 tests): habilidades en contexto real (Static, FlameBody, VoltAbsorb, WaterAbsorb, ThickFat, Filter, Technician, CompoundEyes, ShellArmor, Levitate), objetos equipados en batalla (Choice Band/Specs, Life Orb, Choice Scarf, Leftovers, Focus Band), evolución por EXP, bayas al final del turno, clima, flujos completos
+- **`tests/items_outside_battle.test.js`** (26 tests): Rare Candy (sube nivel, evoluciona, consume item), pociones, revivir, piedras de evolución, flujos completos menú→item→evolución
+
+## v0.9.16 — Extracción PMZ.Effects + PMZ.Abilities
+
+### Extracción de PMZ.Effects y PMZ.Abilities de PMZ_Core.js
+- **PMZ.Effects** (290 líneas: registro de efectos de movimientos, handlers para status/recoil/drain/heal/weather/screen/substitute/etc.) se movió de `PMZ_Core.js` a `PMZ_BattleCore.js`
+- **PMZ.Abilities** (377 líneas: sistema de hooks de habilidades, handlers para damage/status/crit/weather/accuracy/entry/contact/turnend/secondary/flinch/overrides) se movió de `PMZ_Core.js` a `PMZ_BattleCore.js`
+- PMZ_Core.js: 3767 → 3098 líneas (-669, -17.8% adicional, **-30% del total original de 4457**)
+- PMZ_BattleCore.js: 1265 → 1866 líneas (+601)
+- PMZ_BattleCore.js ahora contiene 4 módulos: `PMZ.BattleCore`, `PMZ.Effects`, `PMZ.Abilities`, `PMZ.Battle`
+- PMZ_Core.js solo tiene referencias runtime a `PMZ.Abilities` (funciones de Status que se ejecutan durante batalla, no en load-time)
+
+### Nuevos tests (tests directos de módulos extraídos)
+- **`tests/effects_api.test.js`** (361 líneas): tests directos de PMZ.Effects
+  - API: `normalize`, `getType`, `getParams`, `isMarker`, `register`, `run`
+  - Handlers: `none`, `status`, `self_faint`, `self_status`, `drain`, `heal`, `recoil`, `substitute`, `reset_stats`, `shell_smash`, `dragon_dance`, `focus_energy`, `leech_seed`, `protect`, `bide`, `rage`, `conversion`, `money`
+  - Damage registry: `fixed_damage` (level/half_hp/numérico), `psywave`, `ohko`
+  - Hit registry: `multi_hit`
+- **`tests/abilities_api.test.js`** (545 líneas): tests directos de PMZ.Abilities
+  - API: `registerHook`, `triggerHook`, `getPriority`, `getAll`, `getAllAbilityNames`, `hasEffect`, `hasHook`, `getAbilityData`, `getAbilitiesByHook`
+  - Funciones de utilidad: `preventKO`, `preventCrit`, `cloudNine`, `immuneIndirect`, `immuneRecoil`, `modifyDefense`, `getModifyMsg`
+  - Weather speed: `weatherSpeedMult` (chlorophyll, swiftswim, sandrush, slushrush)
+  - Hook handlers: `onStatusCheck`, `onCritCheck`, `onAccuracy`, `onSecondaryEffect`, `onPreventFlinch`, `onOverride`, `onWeather`, `onEntry` (intimidate), `onTurnEnd` (speedboost), `onContact` (roughskin)
+- **`tests/effects_handlers.test.js`** (tests de PMZ.Effects handlers sin cobertura): `crash`, `recoil_crash`, `sleep_absorb`, `heal_weather`, `screen`, `trap`, `counter`, `mirrorcoat`, `transform`, `disable`, `mimic`, `multi_hit` (skill_link)
+- **`tests/abilities_damage.test.js`** (tests de PMZ.Abilities hook positivos): `onDamageCalc` (Levitate, Volt Absorb, Water Absorb, Thick Fat, Filter, Technician, Reckless, Adaptability, Soundproof, Mold Breaker), `onStatusCheck`, `onCritCheck` (Shell Armor, Sniper), `onAccuracy` (Compound Eyes, No Guard), `preventKO` (Sturdy), `immuneRecoil` (Rock Head), `immuneIndirect` (Magic Guard), `cloudNine`, `onContact` (Static, Flame Body), `onTurnEnd` (Shed Skin), `onOverride` (Mold Breaker), `onPreventFlinch` (Inner Focus), `onSecondaryEffect` (Shield Dust, Serene Grace)
+
+## v0.9.15 — Modularización PMZ.Battle + Bugfixes
+
+### Extracción de PMZ.Battle de PMZ_Core.js
+- **PMZ.Battle** (685 líneas: estado de batalla, cálculo de daño, captura, stat stages, Mechanics) se movió de `PMZ_Core.js` a `PMZ_BattleCore.js`
+- PMZ_Core.js: 4457 → 3767 líneas (-690, -15.5%)
+- PMZ_BattleCore.js: 577 → 1265 líneas (+688)
+- La separación lógica/visual ya existía: PMZ.Battle es pura lógica (0 sprites, 0 windows, 0 DOM), PMZ_Battle.js es pura UI
+- PMZ_Core.js mantiene efectos y hooks que referencian PMZ.Battle (resuelto en runtime, no en load-time)
+- **PMZ_Theme.js** eliminado (placeholder vacío de 12 líneas) + entrada duplicada limpiada de `plugins.js`
+
+### Bugfixes (5 bugs corregidos)
+- **`canLearn` catch-all**: retornaba `true` para casi cualquier movimiento (bug de balance) → ahora retorna `false` si el movimiento no está en learnset/eggMoves/tmMoves
+- **`canAct(null)`**: un Pokémon null se consideraba "puede actuar" → ahora retorna `false`
+- **`PC.withdraw` índice negativo**: `splice(-1)` eliminaba el último elemento en vez de retornar null → añadido check `slotIdx < 0`
+- **`Items.remove` cantidad 0/negativa**: `amount || 1` convertía 0 a 1, permitiendo duplicar items → añadido check `amount !== undefined && amount < 1`
+- **`useItem` sin ownership**: se podía usar items sin tenerlos en la mochila (curación gratis) → añadido check `PMZ.Items.has(key)`
+
+### Tests新增 (37 tests en `tests/battle_core.test.js`)
+- `PMZ.Battle.statMultiplier` (5): stages 0, +1, +2, -1, -2
+- `PMZ.Battle` stat stages (6): init, boost, límites ±6, statStageMsg
+- `PMZ.Battle.typeEffectiveness` (5): neutral, inmune, débil, resistente, multi-tipo
+- `PMZ.Battle.calcDamage` (4): null, power 0, power positivo, sin STAB
+- `PMZ.Battle.calcCapture` (4): estructura, HP bajo, sleep, ball multiplier
+- `PMZ.Battle` result tracking (3): setResultOutcome, clearResult, addDefeatedSpecies
+- `PMZ.Battle` substitute (2): hasSubstitute, getSubstituteHp
+- `PMZ.Battle` initBattleTracking (1): resetea campos
+- `PMZ.Battle` participants (3): add, no duplica, ignora null
+- `PMZ.Battle` trainer helpers (4): isTrainerBattle, trainerAllFainted, getTrainerMoney
 
 ## v0.9.14.4 — Animación al activar mecánicas (Mega, Primal, etc.)
 
@@ -163,15 +303,16 @@
 ## Arquitectura
 
 ```
-PMZ_Core.js        → Datos, evolución extendida, combate, objetos, equipo, PC,
+PMZ_Core.js        → Datos, evolución extendida, objetos, equipo, PC,
                      encuentros, estados, habilidades, IA, objetos retenidos,
                      dinero, badges/MOs, Safari, cría, Pokédex, pesca, bayas,
-                     género, felicidad, clima, ciclo día/noche, EV/IV, Sprites,
-                     sistema de mecánicas de combate (mechanics.json)
+                     género, felicidad, clima, ciclo día/noche, EV/IV, Sprites
 PMZ_GamePokemon.js → Clase Game_Pokemon real (objeto Pokémon con métodos)
-PMZ_BattleCore.js  → LÓGICA PURA de batalla (testeable sin gráficos): cola de
-                     turnos, resolución de ataques, efectos, fin de turno,
-                     captura, huida, EXP y recompensas (PMZ.BattleCore)
+PMZ_BattleCore.js  → LÓGICA PURA de batalla (testeable sin gráficos):
+                     PMZ.Battle (estado, stat stages, calcDamage, calcCapture,
+                     typeEffectiveness, startWild/startTrainer, Mechanics)
+                     + PMZ.BattleCore (cola de turnos, resolución, efectos,
+                     fin de turno, captura, huida, EXP, recompensas)
 PMZ_Battle.js      → Escena de batalla SOLO VISUAL (delega en BattleCore):
                      wild/trainer/safari/doble, captura animada, sprites,
                      fondos, gritos, mega evolución, X-items, clima en batalla,
