@@ -228,7 +228,8 @@
     "category": "status",
     "effect": {
       "type": "flee"
-    }
+    },
+    "priority": -6
   },
   "fly": {
     "id": 19,
@@ -602,7 +603,8 @@
     "category": "status",
     "effect": {
       "type": "flee"
-    }
+    },
+    "priority": -6
   },
   "sing": {
     "id": 47,
@@ -895,7 +897,8 @@
     "category": "physical",
     "effect": {
       "type": "counter"
-    }
+    },
+    "priority": -5
   },
   "seismictoss": {
     "id": 69,
@@ -1291,8 +1294,9 @@
     "pp": 30,
     "category": "physical",
     "effect": {
-      "type": "priority"
-    }
+      "type": "none"
+    },
+    "priority": 1
   },
   "rage": {
     "id": 99,
@@ -1316,7 +1320,8 @@
     "category": "status",
     "effect": {
       "type": "flee"
-    }
+    },
+    "priority": -6
   },
   "nightshade": {
     "id": 101,
@@ -2473,7 +2478,8 @@
       "stages": -1,
       "chance": 0.3
     },
-    "pp": 15
+    "pp": 15,
+    "hm": true
   },
   "pursuit": {
     "id": 186,
@@ -2546,7 +2552,8 @@
     "effect": {
       "type": "protect"
     },
-    "pp": 10
+    "pp": 10,
+    "priority": 4
   },
   "endure": {
     "id": 192,
@@ -2558,7 +2565,8 @@
     "effect": {
       "type": "endure"
     },
-    "pp": 10
+    "pp": 10,
+    "priority": 4
   },
   "safeguard": {
     "id": 193,
@@ -2845,7 +2853,8 @@
     "effect": {
       "type": "none"
     },
-    "pp": 5
+    "pp": 5,
+    "priority": 2
   },
   "psychup": {
     "id": 215,
@@ -3229,7 +3238,8 @@
     "category": "status",
     "effect": {
       "type": "helping_hand"
-    }
+    },
+    "priority": 5
   },
   "flail": {
     "id": 244,
@@ -3307,7 +3317,8 @@
     "category": "special",
     "effect": {
       "type": "mirrorcoat"
-    }
+    },
+    "priority": -5
   },
   "bugbite": {
     "id": 250,
@@ -3592,7 +3603,8 @@
     "category": "physical",
     "effect": {
       "type": "none"
-    }
+    },
+    "priority": 1
   },
   "highjumpkick": {
     "id": 272,
@@ -3875,7 +3887,8 @@
     "category": "physical",
     "effect": {
       "type": "fake_out"
-    }
+    },
+    "priority": 3
   },
   "covet": {
     "id": 293,
@@ -4008,7 +4021,8 @@
     "category": "status",
     "effect": {
       "type": "protect"
-    }
+    },
+    "priority": 4
   },
   "dragonbreath": {
     "id": 303,
@@ -4168,7 +4182,8 @@
       "type": "trap",
       "trapType": "whirlpool",
       "turns": "2-5"
-    }
+    },
+    "hm": true
   },
   "teeterdance": {
     "id": 316,
@@ -4186,5 +4201,1223 @@
         "confusion"
       ]
     }
+  },
+  "aquajet": {
+    "id": 317,
+    "name": "Aqua Jet",
+    "type": "water",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    },
+    "priority": 1
+  },
+  "avalanche": {
+    "id": 318,
+    "name": "Avalanche",
+    "type": "ice",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    },
+    "priority": -4
+  },
+  "bulletpunch": {
+    "id": 319,
+    "name": "Bullet Punch",
+    "type": "steel",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 30,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    },
+    "priority": 1
+  },
+  "crosspoison": {
+    "id": 320,
+    "name": "Cross Poison",
+    "type": "poison",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "poison",
+      "chance": 0.1
+    }
+  },
+  "drainpunch": {
+    "id": 321,
+    "name": "Drain Punch",
+    "type": "fighting",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "drain",
+      "percent": 50
+    }
+  },
+  "firefang": {
+    "id": 322,
+    "name": "Fire Fang",
+    "type": "fire",
+    "power": 65,
+    "accuracy": 95,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "burn",
+      "chance": 0.1
+    }
+  },
+  "forcepalm": {
+    "id": 323,
+    "name": "Force Palm",
+    "type": "fighting",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "paralyze",
+      "chance": 0.3
+    }
+  },
+  "flareblitz": {
+    "id": 324,
+    "name": "Flare Blitz",
+    "type": "fire",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "recoil",
+      "percent": 33
+    }
+  },
+  "gunkshot": {
+    "id": 325,
+    "name": "Gunk Shot",
+    "type": "poison",
+    "power": 120,
+    "accuracy": 80,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "poison",
+      "chance": 0.3
+    }
+  },
+  "headsmash": {
+    "id": 326,
+    "name": "Head Smash",
+    "type": "rock",
+    "power": 150,
+    "accuracy": 80,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "recoil",
+      "percent": 50
+    }
+  },
+  "powerwhip": {
+    "id": 327,
+    "name": "Power Whip",
+    "type": "grass",
+    "power": 120,
+    "accuracy": 85,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "psychocut": {
+    "id": 328,
+    "name": "Psycho Cut",
+    "type": "psychic",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "critical_high"
+    }
+  },
+  "rockclimb": {
+    "id": 329,
+    "name": "Rock Climb",
+    "type": "normal",
+    "power": 90,
+    "accuracy": 85,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "confusion",
+      "chance": 0.2
+    }
+  },
+  "seedbomb": {
+    "id": 330,
+    "name": "Seed Bomb",
+    "type": "grass",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "shadowclaw": {
+    "id": 331,
+    "name": "Shadow Claw",
+    "type": "ghost",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "critical_high"
+    }
+  },
+  "shadowforce": {
+    "id": 332,
+    "name": "Shadow Force",
+    "type": "ghost",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "shadowsneak": {
+    "id": 333,
+    "name": "Shadow Sneak",
+    "type": "ghost",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 30,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    },
+    "priority": 1
+  },
+  "suckerpunch": {
+    "id": 334,
+    "name": "Sucker Punch",
+    "type": "dark",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    },
+    "priority": 1
+  },
+  "thunderfang": {
+    "id": 335,
+    "name": "Thunder Fang",
+    "type": "electric",
+    "power": 65,
+    "accuracy": 95,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "paralyze",
+      "chance": 0.1
+    }
+  },
+  "woodhammer": {
+    "id": 336,
+    "name": "Wood Hammer",
+    "type": "grass",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "recoil",
+      "percent": 33
+    }
+  },
+  "xscissor": {
+    "id": 337,
+    "name": "X-Scissor",
+    "type": "bug",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "zenheadbutt": {
+    "id": 338,
+    "name": "Zen Headbutt",
+    "type": "psychic",
+    "power": 80,
+    "accuracy": 90,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "flinch_chance",
+      "chance": 0.2
+    }
+  },
+  "uturn": {
+    "id": 339,
+    "name": "U-turn",
+    "type": "bug",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "gyroball": {
+    "id": 340,
+    "name": "Gyro Ball",
+    "type": "steel",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "magnetbomb": {
+    "id": 341,
+    "name": "Magnet Bomb",
+    "type": "steel",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "never_miss"
+    }
+  },
+  "bravebird": {
+    "id": 342,
+    "name": "Brave Bird",
+    "type": "flying",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "recoil",
+      "percent": 33
+    }
+  },
+  "pluck": {
+    "id": 343,
+    "name": "Pluck",
+    "type": "flying",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "doublehit": {
+    "id": 344,
+    "name": "Double Hit",
+    "type": "normal",
+    "power": 35,
+    "accuracy": 90,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "feint": {
+    "id": 345,
+    "name": "Feint",
+    "type": "normal",
+    "power": 30,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "fling": {
+    "id": 346,
+    "name": "Fling",
+    "type": "dark",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "lastresort": {
+    "id": 347,
+    "name": "Last Resort",
+    "type": "normal",
+    "power": 130,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "naturalgift": {
+    "id": 348,
+    "name": "Natural Gift",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "punishment": {
+    "id": 349,
+    "name": "Punishment",
+    "type": "dark",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "trumpcard": {
+    "id": 350,
+    "name": "Trump Card",
+    "type": "normal",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "wringout": {
+    "id": 351,
+    "name": "Wring Out",
+    "type": "normal",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "dragonrush": {
+    "id": 352,
+    "name": "Dragon Rush",
+    "type": "dragon",
+    "power": 100,
+    "accuracy": 75,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "flinch_chance",
+      "chance": 0.2
+    }
+  },
+  "attackorder": {
+    "id": 353,
+    "name": "Attack Order",
+    "type": "bug",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "physical",
+    "effect": {
+      "type": "critical_high"
+    }
+  },
+  "crushgrip": {
+    "id": 354,
+    "name": "Crush Grip",
+    "type": "normal",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "metalburst": {
+    "id": 355,
+    "name": "Metal Burst",
+    "type": "steel",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "rockwrecker": {
+    "id": 356,
+    "name": "Rock Wrecker",
+    "type": "rock",
+    "power": 150,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "darkpulse": {
+    "id": 357,
+    "name": "Dark Pulse",
+    "type": "dark",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "special",
+    "effect": {
+      "type": "flinch_chance",
+      "chance": 0.2
+    }
+  },
+  "discharge": {
+    "id": 358,
+    "name": "Discharge",
+    "type": "electric",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "special",
+    "effect": {
+      "type": "status_chance",
+      "status": "paralyze",
+      "chance": 0.3
+    }
+  },
+  "dracometeor": {
+    "id": 359,
+    "name": "Draco Meteor",
+    "type": "dragon",
+    "power": 140,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_self",
+      "stat": "spAttack",
+      "stages": -2
+    }
+  },
+  "dragonpulse": {
+    "id": 360,
+    "name": "Dragon Pulse",
+    "type": "dragon",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "earthpower": {
+    "id": 361,
+    "name": "Earth Power",
+    "type": "ground",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -1,
+      "chance": 0.1
+    }
+  },
+  "energyball": {
+    "id": 362,
+    "name": "Energy Ball",
+    "type": "grass",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -1,
+      "chance": 0.1
+    }
+  },
+  "flashcannon": {
+    "id": 363,
+    "name": "Flash Cannon",
+    "type": "steel",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -1,
+      "chance": 0.1
+    }
+  },
+  "grassknot": {
+    "id": 364,
+    "name": "Grass Knot",
+    "type": "grass",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "spacialrend": {
+    "id": 365,
+    "name": "Spacial Rend",
+    "type": "dragon",
+    "power": 100,
+    "accuracy": 95,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "critical_high"
+    }
+  },
+  "aurasphere": {
+    "id": 366,
+    "name": "Aura Sphere",
+    "type": "fighting",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "special",
+    "effect": {
+      "type": "never_miss"
+    }
+  },
+  "bugbuzz": {
+    "id": 367,
+    "name": "Bug Buzz",
+    "type": "bug",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -1,
+      "chance": 0.1
+    }
+  },
+  "chargebeam": {
+    "id": 368,
+    "name": "Charge Beam",
+    "type": "electric",
+    "power": 50,
+    "accuracy": 90,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "self",
+      "stat": "spAttack",
+      "stages": 1,
+      "chance": 0.7
+    }
+  },
+  "magmastorm": {
+    "id": 369,
+    "name": "Magma Storm",
+    "type": "fire",
+    "power": 100,
+    "accuracy": 75,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "trap",
+      "turns": 4
+    }
+  },
+  "lavalplume": {
+    "id": 370,
+    "name": "Lava Plume",
+    "type": "fire",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "special",
+    "effect": {
+      "type": "status_chance",
+      "status": "burn",
+      "chance": 0.3
+    }
+  },
+  "focusblast": {
+    "id": 371,
+    "name": "Focus Blast",
+    "type": "fighting",
+    "power": 120,
+    "accuracy": 70,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -1,
+      "chance": 0.1
+    }
+  },
+  "leafstorm": {
+    "id": 372,
+    "name": "Leaf Storm",
+    "type": "grass",
+    "power": 130,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_self",
+      "stat": "spAttack",
+      "stages": -2
+    }
+  },
+  "seedflare": {
+    "id": 373,
+    "name": "Seed Flare",
+    "type": "grass",
+    "power": 120,
+    "accuracy": 85,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -1,
+      "chance": 0.4
+    }
+  },
+  "psychoboost": {
+    "id": 374,
+    "name": "Psycho Boost",
+    "type": "psychic",
+    "power": 140,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_self",
+      "stat": "spAttack",
+      "stages": -2
+    }
+  },
+  "judgment": {
+    "id": 375,
+    "name": "Judgment",
+    "type": "normal",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "roaroftime": {
+    "id": 376,
+    "name": "Roar of Time",
+    "type": "dragon",
+    "power": 150,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "mirrorshot": {
+    "id": 377,
+    "name": "Mirror Shot",
+    "type": "steel",
+    "power": 65,
+    "accuracy": 85,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "target": "defender",
+      "stat": "accuracy",
+      "stages": -1,
+      "chance": 0.3
+    }
+  },
+  "vacuumwave": {
+    "id": 378,
+    "name": "Vacuum Wave",
+    "type": "fighting",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 30,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    },
+    "priority": 1
+  },
+  "darkvoid": {
+    "id": 379,
+    "name": "Dark Void",
+    "type": "dark",
+    "power": 0,
+    "accuracy": 50,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "status",
+      "status": "sleep"
+    }
+  },
+  "rockpolish": {
+    "id": 380,
+    "name": "Rock Polish",
+    "type": "rock",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "stat_stage_self",
+      "stat": "speed",
+      "stages": 2
+    }
+  },
+  "stealthrock": {
+    "id": 381,
+    "name": "Stealth Rock",
+    "type": "rock",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "trickroom": {
+    "id": 382,
+    "name": "Trick Room",
+    "type": "psychic",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    },
+    "priority": -7
+  },
+  "tailwind": {
+    "id": 383,
+    "name": "Tailwind",
+    "type": "flying",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 30,
+    "category": "status",
+    "effect": {
+      "type": "stat_stage_self",
+      "stat": "speed",
+      "stages": 2
+    }
+  },
+  "magnetrise": {
+    "id": 384,
+    "name": "Magnet Rise",
+    "type": "electric",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "aquaring": {
+    "id": 385,
+    "name": "Aqua Ring",
+    "type": "water",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "defog": {
+    "id": 386,
+    "name": "Defog",
+    "type": "flying",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "defendorder": {
+    "id": 387,
+    "name": "Defend Order",
+    "type": "bug",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "stat_stage_self",
+      "stat": "defense",
+      "stages": 1
+    }
+  },
+  "healorder": {
+    "id": 388,
+    "name": "Heal Order",
+    "type": "bug",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "heal",
+      "percent": 50
+    }
+  },
+  "faketears": {
+    "id": 389,
+    "name": "Fake Tears",
+    "type": "dark",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "stat_stage",
+      "target": "defender",
+      "stat": "spDefense",
+      "stages": -2
+    }
+  },
+  "heartswap": {
+    "id": 390,
+    "name": "Heart Swap",
+    "type": "psychic",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "mefirst": {
+    "id": 391,
+    "name": "Me First",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "powerswap": {
+    "id": 392,
+    "name": "Power Swap",
+    "type": "psychic",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "guardswap": {
+    "id": 393,
+    "name": "Guard Swap",
+    "type": "psychic",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "powertrick": {
+    "id": 394,
+    "name": "Power Trick",
+    "type": "psychic",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "toxicspikes": {
+    "id": 395,
+    "name": "Toxic Spikes",
+    "type": "poison",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "healblock": {
+    "id": 396,
+    "name": "Heal Block",
+    "type": "psychic",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "acupressure": {
+    "id": 397,
+    "name": "Acupressure",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 30,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "embargo": {
+    "id": 398,
+    "name": "Embargo",
+    "type": "dark",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "luckychant": {
+    "id": 399,
+    "name": "Lucky Chant",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 30,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "captivate": {
+    "id": 400,
+    "name": "Captivate",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "stat_stage",
+      "target": "defender",
+      "stat": "spAttack",
+      "stages": -2
+    }
+  },
+  "endeavor": {
+    "id": 401,
+    "name": "Endeavor",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "poisonjab": {
+    "id": 402,
+    "name": "Poison Jab",
+    "type": "poison",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "physical",
+    "effect": {
+      "type": "status_chance",
+      "status": "poison",
+      "chance": 0.3
+    }
+  },
+  "block": {
+    "id": 403,
+    "name": "Block",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 5,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "mudbomb": {
+    "id": 404,
+    "name": "Mud Bomb",
+    "type": "ground",
+    "power": 65,
+    "accuracy": 85,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "stat_stage_chance",
+      "stat": "accuracy",
+      "stages": -1,
+      "chance": 0.3
+    }
+  },
+  "payback": {
+    "id": 405,
+    "name": "Payback",
+    "type": "dark",
+    "power": 50,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "assist": {
+    "id": 406,
+    "name": "Assist",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "uproar": {
+    "id": 407,
+    "name": "Uproar",
+    "type": "normal",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "refresh": {
+    "id": 408,
+    "name": "Refresh",
+    "type": "normal",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "category": "status",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "futurevision": {
+    "id": 409,
+    "name": "Future Sight",
+    "type": "psychic",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "special",
+    "effect": {
+      "type": "none"
+    }
+  },
+  "dive": {
+    "id": 410,
+    "name": "Dive",
+    "type": "water",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "physical",
+    "effect": {
+      "type": "charge"
+    },
+    "hm": true
   }
 }

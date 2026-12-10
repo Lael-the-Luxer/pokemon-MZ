@@ -25,451 +25,1963 @@
     "23": "water_hoenn_surf",
     "24": "water_hoenn_fish",
     "25": "water_hoenn_fish_good",
-    "26": "grass_hoenn_forest"
+    "26": "grass_hoenn_forest",
+    "27": "grass_sinnoh_early",
+    "28": "grass_sinnoh_mid",
+    "29": "grass_sinnoh_late",
+    "30": "grass_sinnoh_snow",
+    "31": "cave_sinnoh",
+    "32": "cave_sinnoh_water",
+    "33": "water_sinnoh_surf",
+    "34": "water_sinnoh_fish"
   },
   "byType": {
     "grass_early": {
       "pokemon": [
-        { "species": "rattata", "minLevel": 2, "maxLevel": 4, "rate": 40 },
-        { "species": "pidgey", "minLevel": 2, "maxLevel": 5, "rate": 30 },
-        { "species": "caterpie", "minLevel": 2, "maxLevel": 3, "rate": 15 },
-        { "species": "weedle", "minLevel": 2, "maxLevel": 3, "rate": 15 }
+        {
+          "species": "rattata",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 40
+        },
+        {
+          "species": "pidgey",
+          "minLevel": 2,
+          "maxLevel": 5,
+          "rate": 30
+        },
+        {
+          "species": "caterpie",
+          "minLevel": 2,
+          "maxLevel": 3,
+          "rate": 15
+        },
+        {
+          "species": "weedle",
+          "minLevel": 2,
+          "maxLevel": 3,
+          "rate": 15
+        }
       ]
     },
     "grass_mid": {
       "pokemon": [
-        { "species": "ekans", "minLevel": 10, "maxLevel": 14, "rate": 30 },
-        { "species": "nidoranm", "minLevel": 10, "maxLevel": 14, "rate": 20 },
-        { "species": "nidoranf", "minLevel": 10, "maxLevel": 14, "rate": 20 },
-        { "species": "mankey", "minLevel": 12, "maxLevel": 15, "rate": 15 },
-        { "species": "meowth", "minLevel": 10, "maxLevel": 14, "rate": 15 }
+        {
+          "species": "ekans",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 30
+        },
+        {
+          "species": "nidoranm",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 20
+        },
+        {
+          "species": "nidoranf",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 20
+        },
+        {
+          "species": "mankey",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 15
+        },
+        {
+          "species": "meowth",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 15
+        }
       ]
     },
     "grass_late": {
       "pokemon": [
-        { "species": "gloom", "minLevel": 22, "maxLevel": 26, "rate": 25 },
-        { "species": "weepinbell", "minLevel": 22, "maxLevel": 26, "rate": 25 },
-        { "species": "venonat", "minLevel": 20, "maxLevel": 24, "rate": 20 },
-        { "species": "drowzee", "minLevel": 20, "maxLevel": 24, "rate": 15 },
-        { "species": "exeggcute", "minLevel": 22, "maxLevel": 26, "rate": 15 }
+        {
+          "species": "gloom",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 25
+        },
+        {
+          "species": "weepinbell",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 25
+        },
+        {
+          "species": "venonat",
+          "minLevel": 20,
+          "maxLevel": 24,
+          "rate": 20
+        },
+        {
+          "species": "drowzee",
+          "minLevel": 20,
+          "maxLevel": 24,
+          "rate": 15
+        },
+        {
+          "species": "exeggcute",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 15
+        }
       ]
     },
     "cave_basic": {
       "pokemon": [
-        { "species": "zubat", "minLevel": 5, "maxLevel": 10, "rate": 60 },
-        { "species": "geodude", "minLevel": 5, "maxLevel": 10, "rate": 30 },
-        { "species": "clefairy", "minLevel": 8, "maxLevel": 12, "rate": 10 }
+        {
+          "species": "zubat",
+          "minLevel": 5,
+          "maxLevel": 10,
+          "rate": 60
+        },
+        {
+          "species": "geodude",
+          "minLevel": 5,
+          "maxLevel": 10,
+          "rate": 30
+        },
+        {
+          "species": "clefairy",
+          "minLevel": 8,
+          "maxLevel": 12,
+          "rate": 10
+        }
       ]
     },
     "cave_advanced": {
       "pokemon": [
-        { "species": "golbat", "minLevel": 20, "maxLevel": 28, "rate": 40 },
-        { "species": "graveler", "minLevel": 22, "maxLevel": 28, "rate": 30 },
-        { "species": "onix", "minLevel": 24, "maxLevel": 30, "rate": 20 },
-        { "species": "machoke", "minLevel": 24, "maxLevel": 30, "rate": 10 }
+        {
+          "species": "golbat",
+          "minLevel": 20,
+          "maxLevel": 28,
+          "rate": 40
+        },
+        {
+          "species": "graveler",
+          "minLevel": 22,
+          "maxLevel": 28,
+          "rate": 30
+        },
+        {
+          "species": "onix",
+          "minLevel": 24,
+          "maxLevel": 30,
+          "rate": 20
+        },
+        {
+          "species": "machoke",
+          "minLevel": 24,
+          "maxLevel": 30,
+          "rate": 10
+        }
       ]
     },
     "water_surf": {
       "pokemon": [
-        { "species": "tentacool", "minLevel": 5, "maxLevel": 15, "rate": 60 },
-        { "species": "horsea", "minLevel": 10, "maxLevel": 20, "rate": 20 },
-        { "species": "goldeen", "minLevel": 10, "maxLevel": 20, "rate": 20 }
+        {
+          "species": "tentacool",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 60
+        },
+        {
+          "species": "horsea",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 20
+        }
       ]
     },
     "water_fish": {
       "pokemon": [
-        { "species": "magikarp", "minLevel": 5, "maxLevel": 10, "rate": 70 },
-        { "species": "goldeen", "minLevel": 10, "maxLevel": 20, "rate": 20 },
-        { "species": "poliwag", "minLevel": 5, "maxLevel": 15, "rate": 10 }
+        {
+          "species": "magikarp",
+          "minLevel": 5,
+          "maxLevel": 10,
+          "rate": 70
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "poliwag",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 10
+        }
       ]
     },
     "beach": {
       "pokemon": [
-        { "species": "sandshrew", "minLevel": 8, "maxLevel": 14, "rate": 40 },
-        { "species": "diglett", "minLevel": 10, "maxLevel": 16, "rate": 30 },
-        { "species": "ekans", "minLevel": 10, "maxLevel": 15, "rate": 30 }
+        {
+          "species": "sandshrew",
+          "minLevel": 8,
+          "maxLevel": 14,
+          "rate": 40
+        },
+        {
+          "species": "diglett",
+          "minLevel": 10,
+          "maxLevel": 16,
+          "rate": 30
+        },
+        {
+          "species": "ekans",
+          "minLevel": 10,
+          "maxLevel": 15,
+          "rate": 30
+        }
       ]
     },
     "forest": {
       "pokemon": [
-        { "species": "oddish", "minLevel": 10, "maxLevel": 15, "rate": 30 },
-        { "species": "bellsprout", "minLevel": 10, "maxLevel": 15, "rate": 30 },
-        { "species": "paras", "minLevel": 8, "maxLevel": 13, "rate": 20 },
-        { "species": "venonat", "minLevel": 10, "maxLevel": 14, "rate": 20 }
+        {
+          "species": "oddish",
+          "minLevel": 10,
+          "maxLevel": 15,
+          "rate": 30
+        },
+        {
+          "species": "bellsprout",
+          "minLevel": 10,
+          "maxLevel": 15,
+          "rate": 30
+        },
+        {
+          "species": "paras",
+          "minLevel": 8,
+          "maxLevel": 13,
+          "rate": 20
+        },
+        {
+          "species": "venonat",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 20
+        }
       ]
     },
     "mountain": {
       "pokemon": [
-        { "species": "geodude", "minLevel": 15, "maxLevel": 22, "rate": 40 },
-        { "species": "machop", "minLevel": 15, "maxLevel": 22, "rate": 25 },
-        { "species": "rhyhorn", "minLevel": 18, "maxLevel": 24, "rate": 20 },
-        { "species": "cubone", "minLevel": 16, "maxLevel": 22, "rate": 15 }
+        {
+          "species": "geodude",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 40
+        },
+        {
+          "species": "machop",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 25
+        },
+        {
+          "species": "rhyhorn",
+          "minLevel": 18,
+          "maxLevel": 24,
+          "rate": 20
+        },
+        {
+          "species": "cubone",
+          "minLevel": 16,
+          "maxLevel": 22,
+          "rate": 15
+        }
       ]
     },
     "safari_grass": {
       "pokemon": [
-        { "species": "nidoranm", "minLevel": 12, "maxLevel": 16, "rate": 25 },
-        { "species": "nidoranf", "minLevel": 12, "maxLevel": 16, "rate": 25 },
-        { "species": "exeggcute", "minLevel": 15, "maxLevel": 20, "rate": 20 },
-        { "species": "paras", "minLevel": 10, "maxLevel": 18, "rate": 15 },
-        { "species": "venonat", "minLevel": 10, "maxLevel": 18, "rate": 15 }
+        {
+          "species": "nidoranm",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 25
+        },
+        {
+          "species": "nidoranf",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 25
+        },
+        {
+          "species": "exeggcute",
+          "minLevel": 15,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "paras",
+          "minLevel": 10,
+          "maxLevel": 18,
+          "rate": 15
+        },
+        {
+          "species": "venonat",
+          "minLevel": 10,
+          "maxLevel": 18,
+          "rate": 15
+        }
       ]
     },
     "safari_water": {
       "pokemon": [
-        { "species": "psyduck", "minLevel": 15, "maxLevel": 25, "rate": 30 },
-        { "species": "slowpoke", "minLevel": 15, "maxLevel": 25, "rate": 25 },
-        { "species": "krabby", "minLevel": 15, "maxLevel": 25, "rate": 25 },
-        { "species": "magikarp", "minLevel": 5, "maxLevel": 15, "rate": 20 }
+        {
+          "species": "psyduck",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 30
+        },
+        {
+          "species": "slowpoke",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 25
+        },
+        {
+          "species": "krabby",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 25
+        },
+        {
+          "species": "magikarp",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 20
+        }
       ]
     },
     "grass_johto_early": {
       "pokemon": [
-        { "species": "sentret", "minLevel": 2, "maxLevel": 4, "rate": 30 },
-        { "species": "hoothoot", "minLevel": 2, "maxLevel": 4, "rate": 30 },
-        { "species": "ledyba", "minLevel": 3, "maxLevel": 5, "rate": 20 },
-        { "species": "spinarak", "minLevel": 3, "maxLevel": 5, "rate": 20 }
+        {
+          "species": "sentret",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 30
+        },
+        {
+          "species": "hoothoot",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 30
+        },
+        {
+          "species": "ledyba",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 20
+        },
+        {
+          "species": "spinarak",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 20
+        }
       ]
     },
     "grass_johto_mid": {
       "pokemon": [
-        { "species": "mareep", "minLevel": 10, "maxLevel": 14, "rate": 30 },
-        { "species": "hoppip", "minLevel": 10, "maxLevel": 13, "rate": 25 },
-        { "species": "natu", "minLevel": 12, "maxLevel": 15, "rate": 20 },
-        { "species": "sudowoodo", "minLevel": 15, "maxLevel": 20, "rate": 5 }
+        {
+          "species": "mareep",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 30
+        },
+        {
+          "species": "hoppip",
+          "minLevel": 10,
+          "maxLevel": 13,
+          "rate": 25
+        },
+        {
+          "species": "natu",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 20
+        },
+        {
+          "species": "sudowoodo",
+          "minLevel": 15,
+          "maxLevel": 20,
+          "rate": 5
+        }
       ]
     },
     "grass_johto_late": {
       "pokemon": [
-        { "species": "girafarig", "minLevel": 22, "maxLevel": 26, "rate": 25 },
-        { "species": "aipom", "minLevel": 22, "maxLevel": 26, "rate": 25 },
-        { "species": "yanma", "minLevel": 24, "maxLevel": 28, "rate": 20 },
-        { "species": "dunsparce", "minLevel": 20, "maxLevel": 25, "rate": 5 }
+        {
+          "species": "girafarig",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 25
+        },
+        {
+          "species": "aipom",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 25
+        },
+        {
+          "species": "yanma",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "dunsparce",
+          "minLevel": 20,
+          "maxLevel": 25,
+          "rate": 5
+        }
       ]
     },
     "cave_johto": {
       "pokemon": [
-        { "species": "wooper", "minLevel": 12, "maxLevel": 16, "rate": 30 },
-        { "species": "zubat", "minLevel": 10, "maxLevel": 14, "rate": 30 },
-        { "species": "sandshrew", "minLevel": 12, "maxLevel": 16, "rate": 20 },
-        { "species": "gligar", "minLevel": 18, "maxLevel": 22, "rate": 5 }
+        {
+          "species": "wooper",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 30
+        },
+        {
+          "species": "zubat",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 30
+        },
+        {
+          "species": "sandshrew",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 20
+        },
+        {
+          "species": "gligar",
+          "minLevel": 18,
+          "maxLevel": 22,
+          "rate": 5
+        }
       ]
     },
     "water_johto_surf": {
       "pokemon": [
-        { "species": "tentacool", "minLevel": 15, "maxLevel": 25, "rate": 40 },
-        { "species": "chinchou", "minLevel": 20, "maxLevel": 30, "rate": 20 },
-        { "species": "remoraid", "minLevel": 15, "maxLevel": 25, "rate": 15 },
-        { "species": "mantine", "minLevel": 25, "maxLevel": 35, "rate": 5 }
+        {
+          "species": "tentacool",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 40
+        },
+        {
+          "species": "chinchou",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 20
+        },
+        {
+          "species": "remoraid",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 15
+        },
+        {
+          "species": "mantine",
+          "minLevel": 25,
+          "maxLevel": 35,
+          "rate": 5
+        }
       ]
     },
     "water_johto_fish": {
       "pokemon": [
-        { "species": "magikarp", "minLevel": 5, "maxLevel": 15, "rate": 60 },
-        { "species": "goldeen", "minLevel": 10, "maxLevel": 20, "rate": 20 },
-        { "species": "qwilfish", "minLevel": 20, "maxLevel": 30, "rate": 10 },
-        { "species": "corsola", "minLevel": 20, "maxLevel": 30, "rate": 5 }
+        {
+          "species": "magikarp",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 60
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "qwilfish",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 10
+        },
+        {
+          "species": "corsola",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 5
+        }
       ]
     },
     "grass_hoenn_early": {
       "pokemon": [
-        { "species": "poochyena", "minLevel": 2, "maxLevel": 5, "rate": 20 },
-        { "species": "zigzagoon", "minLevel": 2, "maxLevel": 5, "rate": 20 },
-        { "species": "wurmple", "minLevel": 2, "maxLevel": 4, "rate": 15 },
-        { "species": "lotad", "minLevel": 3, "maxLevel": 5, "rate": 10 },
-        { "species": "seedot", "minLevel": 3, "maxLevel": 5, "rate": 10 },
-        { "species": "taillow", "minLevel": 3, "maxLevel": 6, "rate": 10 },
-        { "species": "ralts", "minLevel": 3, "maxLevel": 5, "rate": 8 },
-        { "species": "shroomish", "minLevel": 3, "maxLevel": 5, "rate": 7 }
+        {
+          "species": "poochyena",
+          "minLevel": 2,
+          "maxLevel": 5,
+          "rate": 20
+        },
+        {
+          "species": "zigzagoon",
+          "minLevel": 2,
+          "maxLevel": 5,
+          "rate": 20
+        },
+        {
+          "species": "wurmple",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 15
+        },
+        {
+          "species": "lotad",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 10
+        },
+        {
+          "species": "seedot",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 10
+        },
+        {
+          "species": "taillow",
+          "minLevel": 3,
+          "maxLevel": 6,
+          "rate": 10
+        },
+        {
+          "species": "ralts",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 8
+        },
+        {
+          "species": "shroomish",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 7
+        }
       ]
     },
     "grass_hoenn_mid": {
       "pokemon": [
-        { "species": "numel", "minLevel": 14, "maxLevel": 20, "rate": 20 },
-        { "species": "cacnea", "minLevel": 14, "maxLevel": 20, "rate": 20 },
-        { "species": "spinda", "minLevel": 14, "maxLevel": 19, "rate": 15 },
-        { "species": "swablu", "minLevel": 15, "maxLevel": 20, "rate": 15 },
-        { "species": "trapinch", "minLevel": 16, "maxLevel": 22, "rate": 10 },
-        { "species": "tropius", "minLevel": 18, "maxLevel": 22, "rate": 10 },
-        { "species": "absol", "minLevel": 18, "maxLevel": 22, "rate": 10 }
+        {
+          "species": "numel",
+          "minLevel": 14,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "cacnea",
+          "minLevel": 14,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "spinda",
+          "minLevel": 14,
+          "maxLevel": 19,
+          "rate": 15
+        },
+        {
+          "species": "swablu",
+          "minLevel": 15,
+          "maxLevel": 20,
+          "rate": 15
+        },
+        {
+          "species": "trapinch",
+          "minLevel": 16,
+          "maxLevel": 22,
+          "rate": 10
+        },
+        {
+          "species": "tropius",
+          "minLevel": 18,
+          "maxLevel": 22,
+          "rate": 10
+        },
+        {
+          "species": "absol",
+          "minLevel": 18,
+          "maxLevel": 22,
+          "rate": 10
+        }
       ]
     },
     "grass_hoenn_late": {
       "pokemon": [
-        { "species": "altaria", "minLevel": 25, "maxLevel": 32, "rate": 25 },
-        { "species": "flygon", "minLevel": 27, "maxLevel": 34, "rate": 25 },
-        { "species": "manectric", "minLevel": 25, "maxLevel": 32, "rate": 20 },
-        { "species": "shiftry", "minLevel": 28, "maxLevel": 35, "rate": 15 },
-        { "species": "ludicolo", "minLevel": 28, "maxLevel": 35, "rate": 15 }
+        {
+          "species": "altaria",
+          "minLevel": 25,
+          "maxLevel": 32,
+          "rate": 25
+        },
+        {
+          "species": "flygon",
+          "minLevel": 27,
+          "maxLevel": 34,
+          "rate": 25
+        },
+        {
+          "species": "manectric",
+          "minLevel": 25,
+          "maxLevel": 32,
+          "rate": 20
+        },
+        {
+          "species": "shiftry",
+          "minLevel": 28,
+          "maxLevel": 35,
+          "rate": 15
+        },
+        {
+          "species": "ludicolo",
+          "minLevel": 28,
+          "maxLevel": 35,
+          "rate": 15
+        }
       ]
     },
     "grass_hoenn_safari": {
       "pokemon": [
-        { "species": "kecleon", "minLevel": 15, "maxLevel": 22, "rate": 25 },
-        { "species": "tropius", "minLevel": 18, "maxLevel": 25, "rate": 20 },
-        { "species": "doduo", "minLevel": 16, "maxLevel": 22, "rate": 20 },
-        { "species": "pinsir", "minLevel": 20, "maxLevel": 28, "rate": 15 },
-        { "species": "heracross", "minLevel": 20, "maxLevel": 28, "rate": 10 },
-        { "species": "chimecho", "minLevel": 22, "maxLevel": 28, "rate": 10 }
+        {
+          "species": "kecleon",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 25
+        },
+        {
+          "species": "tropius",
+          "minLevel": 18,
+          "maxLevel": 25,
+          "rate": 20
+        },
+        {
+          "species": "doduo",
+          "minLevel": 16,
+          "maxLevel": 22,
+          "rate": 20
+        },
+        {
+          "species": "pinsir",
+          "minLevel": 20,
+          "maxLevel": 28,
+          "rate": 15
+        },
+        {
+          "species": "heracross",
+          "minLevel": 20,
+          "maxLevel": 28,
+          "rate": 10
+        },
+        {
+          "species": "chimecho",
+          "minLevel": 22,
+          "maxLevel": 28,
+          "rate": 10
+        }
       ]
     },
     "cave_hoenn": {
       "pokemon": [
-        { "species": "aron", "minLevel": 10, "maxLevel": 16, "rate": 25 },
-        { "species": "zubat", "minLevel": 8, "maxLevel": 14, "rate": 25 },
-        { "species": "duskull", "minLevel": 10, "maxLevel": 16, "rate": 20 },
-        { "species": "sableye", "minLevel": 12, "maxLevel": 18, "rate": 10 },
-        { "species": "mawile", "minLevel": 12, "maxLevel": 18, "rate": 10 },
-        { "species": "nosepass", "minLevel": 14, "maxLevel": 20, "rate": 10 }
+        {
+          "species": "aron",
+          "minLevel": 10,
+          "maxLevel": 16,
+          "rate": 25
+        },
+        {
+          "species": "zubat",
+          "minLevel": 8,
+          "maxLevel": 14,
+          "rate": 25
+        },
+        {
+          "species": "duskull",
+          "minLevel": 10,
+          "maxLevel": 16,
+          "rate": 20
+        },
+        {
+          "species": "sableye",
+          "minLevel": 12,
+          "maxLevel": 18,
+          "rate": 10
+        },
+        {
+          "species": "mawile",
+          "minLevel": 12,
+          "maxLevel": 18,
+          "rate": 10
+        },
+        {
+          "species": "nosepass",
+          "minLevel": 14,
+          "maxLevel": 20,
+          "rate": 10
+        }
       ]
     },
     "cave_hoenn_water": {
       "pokemon": [
-        { "species": "goldeen", "minLevel": 10, "maxLevel": 20, "rate": 30 },
-        { "species": "magikarp", "minLevel": 5, "maxLevel": 15, "rate": 30 },
-        { "species": "barboach", "minLevel": 10, "maxLevel": 18, "rate": 20 },
-        { "species": "corphish", "minLevel": 10, "maxLevel": 18, "rate": 20 }
+        {
+          "species": "goldeen",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 30
+        },
+        {
+          "species": "magikarp",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 30
+        },
+        {
+          "species": "barboach",
+          "minLevel": 10,
+          "maxLevel": 18,
+          "rate": 20
+        },
+        {
+          "species": "corphish",
+          "minLevel": 10,
+          "maxLevel": 18,
+          "rate": 20
+        }
       ]
     },
     "water_hoenn_surf": {
       "pokemon": [
-        { "species": "wingull", "minLevel": 10, "maxLevel": 20, "rate": 30 },
-        { "species": "tentacool", "minLevel": 10, "maxLevel": 22, "rate": 30 },
-        { "species": "wailmer", "minLevel": 15, "maxLevel": 25, "rate": 20 },
-        { "species": "pelipper", "minLevel": 18, "maxLevel": 25, "rate": 20 }
+        {
+          "species": "wingull",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 30
+        },
+        {
+          "species": "tentacool",
+          "minLevel": 10,
+          "maxLevel": 22,
+          "rate": 30
+        },
+        {
+          "species": "wailmer",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 20
+        },
+        {
+          "species": "pelipper",
+          "minLevel": 18,
+          "maxLevel": 25,
+          "rate": 20
+        }
       ]
     },
     "water_hoenn_fish": {
       "pokemon": [
-        { "species": "magikarp", "minLevel": 5, "maxLevel": 15, "rate": 30 },
-        { "species": "goldeen", "minLevel": 10, "maxLevel": 20, "rate": 20 },
-        { "species": "carvanha", "minLevel": 12, "maxLevel": 20, "rate": 15 },
-        { "species": "barboach", "minLevel": 10, "maxLevel": 18, "rate": 15 },
-        { "species": "feebas", "minLevel": 10, "maxLevel": 20, "rate": 10 },
-        { "species": "luvdisc", "minLevel": 15, "maxLevel": 25, "rate": 10 }
+        {
+          "species": "magikarp",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 30
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "carvanha",
+          "minLevel": 12,
+          "maxLevel": 20,
+          "rate": 15
+        },
+        {
+          "species": "barboach",
+          "minLevel": 10,
+          "maxLevel": 18,
+          "rate": 15
+        },
+        {
+          "species": "feebas",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 10
+        },
+        {
+          "species": "luvdisc",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 10
+        }
       ]
     },
     "water_hoenn_fish_good": {
       "pokemon": [
-        { "species": "sharpedo", "minLevel": 25, "maxLevel": 35, "rate": 20 },
-        { "species": "wailord", "minLevel": 30, "maxLevel": 45, "rate": 15 },
-        { "species": "magikarp", "minLevel": 15, "maxLevel": 25, "rate": 15 },
-        { "species": "goldeen", "minLevel": 15, "maxLevel": 25, "rate": 12 },
-        { "species": "carvanha", "minLevel": 20, "maxLevel": 30, "rate": 12 },
-        { "species": "barboach", "minLevel": 15, "maxLevel": 25, "rate": 10 },
-        { "species": "feebas", "minLevel": 20, "maxLevel": 30, "rate": 8 },
-        { "species": "luvdisc", "minLevel": 20, "maxLevel": 30, "rate": 8 }
+        {
+          "species": "sharpedo",
+          "minLevel": 25,
+          "maxLevel": 35,
+          "rate": 20
+        },
+        {
+          "species": "wailord",
+          "minLevel": 30,
+          "maxLevel": 45,
+          "rate": 15
+        },
+        {
+          "species": "magikarp",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 15
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 12
+        },
+        {
+          "species": "carvanha",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 12
+        },
+        {
+          "species": "barboach",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 10
+        },
+        {
+          "species": "feebas",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 8
+        },
+        {
+          "species": "luvdisc",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 8
+        }
       ]
     },
     "grass_hoenn_forest": {
       "pokemon": [
-        { "species": "wurmple", "minLevel": 3, "maxLevel": 6, "rate": 30 },
-        { "species": "shroomish", "minLevel": 4, "maxLevel": 7, "rate": 25 },
-        { "species": "slakoth", "minLevel": 4, "maxLevel": 7, "rate": 20 },
-        { "species": "silcoon", "minLevel": 5, "maxLevel": 8, "rate": 13 },
-        { "species": "cascoon", "minLevel": 5, "maxLevel": 8, "rate": 12 }
+        {
+          "species": "wurmple",
+          "minLevel": 3,
+          "maxLevel": 6,
+          "rate": 30
+        },
+        {
+          "species": "shroomish",
+          "minLevel": 4,
+          "maxLevel": 7,
+          "rate": 25
+        },
+        {
+          "species": "slakoth",
+          "minLevel": 4,
+          "maxLevel": 7,
+          "rate": 20
+        },
+        {
+          "species": "silcoon",
+          "minLevel": 5,
+          "maxLevel": 8,
+          "rate": 13
+        },
+        {
+          "species": "cascoon",
+          "minLevel": 5,
+          "maxLevel": 8,
+          "rate": 12
+        }
+      ]
+    },
+    "grass_sinnoh_early": {
+      "pokemon": [
+        {
+          "species": "starly",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 25
+        },
+        {
+          "species": "bidoof",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 20
+        },
+        {
+          "species": "kricketot",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 20
+        },
+        {
+          "species": "shinx",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 15
+        },
+        {
+          "species": "wurmple",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 10
+        },
+        {
+          "species": "budew",
+          "minLevel": 4,
+          "maxLevel": 6,
+          "rate": 10
+        }
+      ]
+    },
+    "grass_sinnoh_mid": {
+      "pokemon": [
+        {
+          "species": "staravia",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 20
+        },
+        {
+          "species": "bidoof",
+          "minLevel": 13,
+          "maxLevel": 17,
+          "rate": 15
+        },
+        {
+          "species": "luxio",
+          "minLevel": 15,
+          "maxLevel": 20,
+          "rate": 15
+        },
+        {
+          "species": "buizel",
+          "minLevel": 14,
+          "maxLevel": 18,
+          "rate": 15
+        },
+        {
+          "species": "pachirisu",
+          "minLevel": 13,
+          "maxLevel": 17,
+          "rate": 10
+        },
+        {
+          "species": "cherubi",
+          "minLevel": 15,
+          "maxLevel": 19,
+          "rate": 10
+        },
+        {
+          "species": "shellos",
+          "minLevel": 14,
+          "maxLevel": 18,
+          "rate": 10
+        },
+        {
+          "species": "kricketune",
+          "minLevel": 15,
+          "maxLevel": 18,
+          "rate": 5
+        }
+      ]
+    },
+    "grass_sinnoh_late": {
+      "pokemon": [
+        {
+          "species": "floatzel",
+          "minLevel": 26,
+          "maxLevel": 32,
+          "rate": 20
+        },
+        {
+          "species": "luxray",
+          "minLevel": 27,
+          "maxLevel": 33,
+          "rate": 15
+        },
+        {
+          "species": "gastrodon",
+          "minLevel": 27,
+          "maxLevel": 33,
+          "rate": 15
+        },
+        {
+          "species": "riolu",
+          "minLevel": 26,
+          "maxLevel": 31,
+          "rate": 10
+        },
+        {
+          "species": "croagunk",
+          "minLevel": 26,
+          "maxLevel": 31,
+          "rate": 10
+        },
+        {
+          "species": "hippopotas",
+          "minLevel": 27,
+          "maxLevel": 32,
+          "rate": 10
+        },
+        {
+          "species": "snover",
+          "minLevel": 25,
+          "maxLevel": 30,
+          "rate": 10
+        },
+        {
+          "species": "carnivine",
+          "minLevel": 28,
+          "maxLevel": 33,
+          "rate": 5
+        }
+      ]
+    },
+    "grass_sinnoh_snow": {
+      "pokemon": [
+        {
+          "species": "snover",
+          "minLevel": 20,
+          "maxLevel": 25,
+          "rate": 30
+        },
+        {
+          "species": "sneasel",
+          "minLevel": 22,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "snorunt",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 20
+        },
+        {
+          "species": "abomasnow",
+          "minLevel": 28,
+          "maxLevel": 35,
+          "rate": 10
+        },
+        {
+          "species": "glalie",
+          "minLevel": 30,
+          "maxLevel": 38,
+          "rate": 5
+        },
+        {
+          "species": "weavile",
+          "minLevel": 30,
+          "maxLevel": 38,
+          "rate": 5
+        }
+      ]
+    },
+    "cave_sinnoh": {
+      "pokemon": [
+        {
+          "species": "geodude",
+          "minLevel": 12,
+          "maxLevel": 18,
+          "rate": 25
+        },
+        {
+          "species": "zubat",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 25
+        },
+        {
+          "species": "bronzor",
+          "minLevel": 14,
+          "maxLevel": 20,
+          "rate": 15
+        },
+        {
+          "species": "cranidos",
+          "minLevel": 16,
+          "maxLevel": 22,
+          "rate": 10
+        },
+        {
+          "species": "shieldon",
+          "minLevel": 16,
+          "maxLevel": 22,
+          "rate": 10
+        },
+        {
+          "species": "onix",
+          "minLevel": 14,
+          "maxLevel": 20,
+          "rate": 10
+        },
+        {
+          "species": "nosepass",
+          "minLevel": 18,
+          "maxLevel": 24,
+          "rate": 5
+        }
+      ]
+    },
+    "cave_sinnoh_water": {
+      "pokemon": [
+        {
+          "species": "goldeen",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 30
+        },
+        {
+          "species": "magikarp",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 30
+        },
+        {
+          "species": "barboach",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 20
+        },
+        {
+          "species": "shellos",
+          "minLevel": 16,
+          "maxLevel": 24,
+          "rate": 15
+        },
+        {
+          "species": "gible",
+          "minLevel": 18,
+          "maxLevel": 24,
+          "rate": 5
+        }
+      ]
+    },
+    "water_sinnoh_surf": {
+      "pokemon": [
+        {
+          "species": "buizel",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 30
+        },
+        {
+          "species": "shellos",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 25
+        },
+        {
+          "species": "finneon",
+          "minLevel": 18,
+          "maxLevel": 25,
+          "rate": 20
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 15
+        },
+        {
+          "species": "tentacool",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 10
+        }
+      ]
+    },
+    "water_sinnoh_fish": {
+      "pokemon": [
+        {
+          "species": "magikarp",
+          "minLevel": 5,
+          "maxLevel": 15,
+          "rate": 50
+        },
+        {
+          "species": "goldeen",
+          "minLevel": 10,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "barboach",
+          "minLevel": 10,
+          "maxLevel": 18,
+          "rate": 15
+        },
+        {
+          "species": "finneon",
+          "minLevel": 15,
+          "maxLevel": 22,
+          "rate": 10
+        },
+        {
+          "species": "chinchou",
+          "minLevel": 20,
+          "maxLevel": 30,
+          "rate": 5
+        }
       ]
     }
   },
   "byMap": {
     "Route 1": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 2, "maxLevel": 4, "rate": 40 },
-        { "species": "rattata", "minLevel": 2, "maxLevel": 4, "rate": 40 },
-        { "species": "spearow", "minLevel": 3, "maxLevel": 5, "rate": 20 }
+        {
+          "species": "pidgey",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 40
+        },
+        {
+          "species": "rattata",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 40
+        },
+        {
+          "species": "spearow",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 20
+        }
       ]
     },
     "Ruta 1": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 2, "maxLevel": 4, "rate": 40 },
-        { "species": "rattata", "minLevel": 2, "maxLevel": 4, "rate": 40 },
-        { "species": "spearow", "minLevel": 3, "maxLevel": 5, "rate": 20 }
+        {
+          "species": "pidgey",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 40
+        },
+        {
+          "species": "rattata",
+          "minLevel": 2,
+          "maxLevel": 4,
+          "rate": 40
+        },
+        {
+          "species": "spearow",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 20
+        }
       ]
     },
     "Route 2": {
       "pokemon": [
-        { "species": "caterpie", "minLevel": 3, "maxLevel": 5, "rate": 30 },
-        { "species": "weedle", "minLevel": 3, "maxLevel": 5, "rate": 30 },
-        { "species": "pidgey", "minLevel": 3, "maxLevel": 6, "rate": 20 },
-        { "species": "rattata", "minLevel": 3, "maxLevel": 6, "rate": 20 }
+        {
+          "species": "caterpie",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 30
+        },
+        {
+          "species": "weedle",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 30
+        },
+        {
+          "species": "pidgey",
+          "minLevel": 3,
+          "maxLevel": 6,
+          "rate": 20
+        },
+        {
+          "species": "rattata",
+          "minLevel": 3,
+          "maxLevel": 6,
+          "rate": 20
+        }
       ]
     },
     "Ruta 2": {
       "pokemon": [
-        { "species": "caterpie", "minLevel": 3, "maxLevel": 5, "rate": 30 },
-        { "species": "weedle", "minLevel": 3, "maxLevel": 5, "rate": 30 },
-        { "species": "pidgey", "minLevel": 3, "maxLevel": 6, "rate": 20 },
-        { "species": "rattata", "minLevel": 3, "maxLevel": 6, "rate": 20 }
+        {
+          "species": "caterpie",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 30
+        },
+        {
+          "species": "weedle",
+          "minLevel": 3,
+          "maxLevel": 5,
+          "rate": 30
+        },
+        {
+          "species": "pidgey",
+          "minLevel": 3,
+          "maxLevel": 6,
+          "rate": 20
+        },
+        {
+          "species": "rattata",
+          "minLevel": 3,
+          "maxLevel": 6,
+          "rate": 20
+        }
       ]
     },
     "Ruta 3": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 5, "maxLevel": 9, "rate": 30 },
-        { "species": "rattata", "minLevel": 5, "maxLevel": 9, "rate": 25 },
-        { "species": "spearow", "minLevel": 6, "maxLevel": 9, "rate": 20 },
-        { "species": "jigglypuff", "minLevel": 5, "maxLevel": 8, "rate": 15 },
-        { "species": "mankey", "minLevel": 7, "maxLevel": 9, "rate": 10 }
+        {
+          "species": "pidgey",
+          "minLevel": 5,
+          "maxLevel": 9,
+          "rate": 30
+        },
+        {
+          "species": "rattata",
+          "minLevel": 5,
+          "maxLevel": 9,
+          "rate": 25
+        },
+        {
+          "species": "spearow",
+          "minLevel": 6,
+          "maxLevel": 9,
+          "rate": 20
+        },
+        {
+          "species": "jigglypuff",
+          "minLevel": 5,
+          "maxLevel": 8,
+          "rate": 15
+        },
+        {
+          "species": "mankey",
+          "minLevel": 7,
+          "maxLevel": 9,
+          "rate": 10
+        }
       ]
     },
     "Ruta 4": {
       "pokemon": [
-        { "species": "rattata", "minLevel": 8, "maxLevel": 12, "rate": 30 },
-        { "species": "spearow", "minLevel": 8, "maxLevel": 12, "rate": 25 },
-        { "species": "ekans", "minLevel": 8, "maxLevel": 11, "rate": 20 },
-        { "species": "sandshrew", "minLevel": 8, "maxLevel": 11, "rate": 15 },
-        { "species": "mankey", "minLevel": 9, "maxLevel": 12, "rate": 10 }
+        {
+          "species": "rattata",
+          "minLevel": 8,
+          "maxLevel": 12,
+          "rate": 30
+        },
+        {
+          "species": "spearow",
+          "minLevel": 8,
+          "maxLevel": 12,
+          "rate": 25
+        },
+        {
+          "species": "ekans",
+          "minLevel": 8,
+          "maxLevel": 11,
+          "rate": 20
+        },
+        {
+          "species": "sandshrew",
+          "minLevel": 8,
+          "maxLevel": 11,
+          "rate": 15
+        },
+        {
+          "species": "mankey",
+          "minLevel": 9,
+          "maxLevel": 12,
+          "rate": 10
+        }
       ]
     },
     "Ruta 5": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 10, "maxLevel": 14, "rate": 30 },
-        { "species": "rattata", "minLevel": 10, "maxLevel": 14, "rate": 25 },
-        { "species": "meowth", "minLevel": 10, "maxLevel": 13, "rate": 20 },
-        { "species": "oddish", "minLevel": 11, "maxLevel": 14, "rate": 15 },
-        { "species": "bellsprout", "minLevel": 11, "maxLevel": 14, "rate": 10 }
+        {
+          "species": "pidgey",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 30
+        },
+        {
+          "species": "rattata",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 25
+        },
+        {
+          "species": "meowth",
+          "minLevel": 10,
+          "maxLevel": 13,
+          "rate": 20
+        },
+        {
+          "species": "oddish",
+          "minLevel": 11,
+          "maxLevel": 14,
+          "rate": 15
+        },
+        {
+          "species": "bellsprout",
+          "minLevel": 11,
+          "maxLevel": 14,
+          "rate": 10
+        }
       ]
     },
     "Ruta 6": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 12, "maxLevel": 16, "rate": 25 },
-        { "species": "rattata", "minLevel": 12, "maxLevel": 16, "rate": 25 },
-        { "species": "meowth", "minLevel": 12, "maxLevel": 15, "rate": 20 },
-        { "species": "oddish", "minLevel": 13, "maxLevel": 16, "rate": 15 },
-        { "species": "bellsprout", "minLevel": 13, "maxLevel": 16, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 25
+        },
+        {
+          "species": "rattata",
+          "minLevel": 12,
+          "maxLevel": 16,
+          "rate": 25
+        },
+        {
+          "species": "meowth",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 20
+        },
+        {
+          "species": "oddish",
+          "minLevel": 13,
+          "maxLevel": 16,
+          "rate": 15
+        },
+        {
+          "species": "bellsprout",
+          "minLevel": 13,
+          "maxLevel": 16,
+          "rate": 15
+        }
       ]
     },
     "Ruta 7": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 17, "maxLevel": 20, "rate": 25 },
-        { "species": "rattata", "minLevel": 17, "maxLevel": 20, "rate": 20 },
-        { "species": "meowth", "minLevel": 17, "maxLevel": 19, "rate": 20 },
-        { "species": "growlithe", "minLevel": 18, "maxLevel": 20, "rate": 20 },
-        { "species": "vulpix", "minLevel": 18, "maxLevel": 20, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 17,
+          "maxLevel": 20,
+          "rate": 25
+        },
+        {
+          "species": "rattata",
+          "minLevel": 17,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "meowth",
+          "minLevel": 17,
+          "maxLevel": 19,
+          "rate": 20
+        },
+        {
+          "species": "growlithe",
+          "minLevel": 18,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "vulpix",
+          "minLevel": 18,
+          "maxLevel": 20,
+          "rate": 15
+        }
       ]
     },
     "Ruta 8": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 18, "maxLevel": 22, "rate": 25 },
-        { "species": "rattata", "minLevel": 18, "maxLevel": 22, "rate": 20 },
-        { "species": "meowth", "minLevel": 18, "maxLevel": 21, "rate": 20 },
-        { "species": "growlithe", "minLevel": 19, "maxLevel": 22, "rate": 20 },
-        { "species": "ekans", "minLevel": 19, "maxLevel": 22, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 18,
+          "maxLevel": 22,
+          "rate": 25
+        },
+        {
+          "species": "rattata",
+          "minLevel": 18,
+          "maxLevel": 22,
+          "rate": 20
+        },
+        {
+          "species": "meowth",
+          "minLevel": 18,
+          "maxLevel": 21,
+          "rate": 20
+        },
+        {
+          "species": "growlithe",
+          "minLevel": 19,
+          "maxLevel": 22,
+          "rate": 20
+        },
+        {
+          "species": "ekans",
+          "minLevel": 19,
+          "maxLevel": 22,
+          "rate": 15
+        }
       ]
     },
     "Ruta 9": {
       "pokemon": [
-        { "species": "rattata", "minLevel": 14, "maxLevel": 17, "rate": 30 },
-        { "species": "spearow", "minLevel": 14, "maxLevel": 17, "rate": 25 },
-        { "species": "ekans", "minLevel": 14, "maxLevel": 17, "rate": 20 },
-        { "species": "sandshrew", "minLevel": 14, "maxLevel": 16, "rate": 15 },
-        { "species": "nidoranm", "minLevel": 15, "maxLevel": 17, "rate": 10 }
+        {
+          "species": "rattata",
+          "minLevel": 14,
+          "maxLevel": 17,
+          "rate": 30
+        },
+        {
+          "species": "spearow",
+          "minLevel": 14,
+          "maxLevel": 17,
+          "rate": 25
+        },
+        {
+          "species": "ekans",
+          "minLevel": 14,
+          "maxLevel": 17,
+          "rate": 20
+        },
+        {
+          "species": "sandshrew",
+          "minLevel": 14,
+          "maxLevel": 16,
+          "rate": 15
+        },
+        {
+          "species": "nidoranm",
+          "minLevel": 15,
+          "maxLevel": 17,
+          "rate": 10
+        }
       ]
     },
     "Ruta 10": {
       "pokemon": [
-        { "species": "rattata", "minLevel": 16, "maxLevel": 20, "rate": 25 },
-        { "species": "spearow", "minLevel": 16, "maxLevel": 20, "rate": 20 },
-        { "species": "ekans", "minLevel": 16, "maxLevel": 19, "rate": 20 },
-        { "species": "machop", "minLevel": 17, "maxLevel": 20, "rate": 15 },
-        { "species": "voltorb", "minLevel": 17, "maxLevel": 20, "rate": 20 }
+        {
+          "species": "rattata",
+          "minLevel": 16,
+          "maxLevel": 20,
+          "rate": 25
+        },
+        {
+          "species": "spearow",
+          "minLevel": 16,
+          "maxLevel": 20,
+          "rate": 20
+        },
+        {
+          "species": "ekans",
+          "minLevel": 16,
+          "maxLevel": 19,
+          "rate": 20
+        },
+        {
+          "species": "machop",
+          "minLevel": 17,
+          "maxLevel": 20,
+          "rate": 15
+        },
+        {
+          "species": "voltorb",
+          "minLevel": 17,
+          "maxLevel": 20,
+          "rate": 20
+        }
       ]
     },
     "Ruta 11": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 12, "maxLevel": 15, "rate": 30 },
-        { "species": "rattata", "minLevel": 12, "maxLevel": 15, "rate": 25 },
-        { "species": "drowzee", "minLevel": 12, "maxLevel": 15, "rate": 20 },
-        { "species": "hypno", "minLevel": 13, "maxLevel": 16, "rate": 15 },
-        { "species": "magnemite", "minLevel": 12, "maxLevel": 15, "rate": 10 }
+        {
+          "species": "pidgey",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 30
+        },
+        {
+          "species": "rattata",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 25
+        },
+        {
+          "species": "drowzee",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 20
+        },
+        {
+          "species": "hypno",
+          "minLevel": 13,
+          "maxLevel": 16,
+          "rate": 15
+        },
+        {
+          "species": "magnemite",
+          "minLevel": 12,
+          "maxLevel": 15,
+          "rate": 10
+        }
       ]
     },
     "Ruta 12": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 22, "maxLevel": 26, "rate": 25 },
-        { "species": "gloom", "minLevel": 22, "maxLevel": 26, "rate": 20 },
-        { "species": "weepinbell", "minLevel": 22, "maxLevel": 26, "rate": 20 },
-        { "species": "venonat", "minLevel": 22, "maxLevel": 25, "rate": 20 },
-        { "species": "snorlax", "minLevel": 30, "maxLevel": 30, "rate": 5 }
+        {
+          "species": "pidgey",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 25
+        },
+        {
+          "species": "gloom",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 20
+        },
+        {
+          "species": "weepinbell",
+          "minLevel": 22,
+          "maxLevel": 26,
+          "rate": 20
+        },
+        {
+          "species": "venonat",
+          "minLevel": 22,
+          "maxLevel": 25,
+          "rate": 20
+        },
+        {
+          "species": "snorlax",
+          "minLevel": 30,
+          "maxLevel": 30,
+          "rate": 5
+        }
       ]
     },
     "Ruta 13": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 23, "maxLevel": 27, "rate": 25 },
-        { "species": "gloom", "minLevel": 23, "maxLevel": 27, "rate": 20 },
-        { "species": "weepinbell", "minLevel": 23, "maxLevel": 27, "rate": 20 },
-        { "species": "venonat", "minLevel": 23, "maxLevel": 26, "rate": 20 },
-        { "species": "ditto", "minLevel": 24, "maxLevel": 27, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 23,
+          "maxLevel": 27,
+          "rate": 25
+        },
+        {
+          "species": "gloom",
+          "minLevel": 23,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "weepinbell",
+          "minLevel": 23,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "venonat",
+          "minLevel": 23,
+          "maxLevel": 26,
+          "rate": 20
+        },
+        {
+          "species": "ditto",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 15
+        }
       ]
     },
     "Ruta 14": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 24, "maxLevel": 28, "rate": 20 },
-        { "species": "gloom", "minLevel": 24, "maxLevel": 28, "rate": 20 },
-        { "species": "weepinbell", "minLevel": 24, "maxLevel": 28, "rate": 20 },
-        { "species": "venonat", "minLevel": 24, "maxLevel": 27, "rate": 20 },
-        { "species": "ditto", "minLevel": 25, "maxLevel": 28, "rate": 20 }
+        {
+          "species": "pidgey",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "gloom",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "weepinbell",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "venonat",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "ditto",
+          "minLevel": 25,
+          "maxLevel": 28,
+          "rate": 20
+        }
       ]
     },
     "Ruta 15": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 24, "maxLevel": 28, "rate": 25 },
-        { "species": "gloom", "minLevel": 24, "maxLevel": 28, "rate": 20 },
-        { "species": "weepinbell", "minLevel": 24, "maxLevel": 28, "rate": 20 },
-        { "species": "venonat", "minLevel": 24, "maxLevel": 27, "rate": 20 },
-        { "species": "ditto", "minLevel": 25, "maxLevel": 28, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 25
+        },
+        {
+          "species": "gloom",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "weepinbell",
+          "minLevel": 24,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "venonat",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "ditto",
+          "minLevel": 25,
+          "maxLevel": 28,
+          "rate": 15
+        }
       ]
     },
     "Ruta 16": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 24, "maxLevel": 27, "rate": 25 },
-        { "species": "rattata", "minLevel": 24, "maxLevel": 27, "rate": 20 },
-        { "species": "meowth", "minLevel": 24, "maxLevel": 27, "rate": 20 },
-        { "species": "spearow", "minLevel": 24, "maxLevel": 27, "rate": 20 },
-        { "species": "doduo", "minLevel": 25, "maxLevel": 28, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 25
+        },
+        {
+          "species": "rattata",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "meowth",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "spearow",
+          "minLevel": 24,
+          "maxLevel": 27,
+          "rate": 20
+        },
+        {
+          "species": "doduo",
+          "minLevel": 25,
+          "maxLevel": 28,
+          "rate": 15
+        }
       ]
     },
     "Ruta 17": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 25, "maxLevel": 29, "rate": 20 },
-        { "species": "spearow", "minLevel": 25, "maxLevel": 29, "rate": 20 },
-        { "species": "doduo", "minLevel": 26, "maxLevel": 29, "rate": 25 },
-        { "species": "meowth", "minLevel": 25, "maxLevel": 28, "rate": 20 },
-        { "species": "fearow", "minLevel": 27, "maxLevel": 30, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 25,
+          "maxLevel": 29,
+          "rate": 20
+        },
+        {
+          "species": "spearow",
+          "minLevel": 25,
+          "maxLevel": 29,
+          "rate": 20
+        },
+        {
+          "species": "doduo",
+          "minLevel": 26,
+          "maxLevel": 29,
+          "rate": 25
+        },
+        {
+          "species": "meowth",
+          "minLevel": 25,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "fearow",
+          "minLevel": 27,
+          "maxLevel": 30,
+          "rate": 15
+        }
       ]
     },
     "Ruta 18": {
       "pokemon": [
-        { "species": "pidgey", "minLevel": 25, "maxLevel": 29, "rate": 25 },
-        { "species": "spearow", "minLevel": 25, "maxLevel": 29, "rate": 20 },
-        { "species": "doduo", "minLevel": 26, "maxLevel": 29, "rate": 20 },
-        { "species": "meowth", "minLevel": 25, "maxLevel": 28, "rate": 20 },
-        { "species": "rattata", "minLevel": 25, "maxLevel": 28, "rate": 15 }
+        {
+          "species": "pidgey",
+          "minLevel": 25,
+          "maxLevel": 29,
+          "rate": 25
+        },
+        {
+          "species": "spearow",
+          "minLevel": 25,
+          "maxLevel": 29,
+          "rate": 20
+        },
+        {
+          "species": "doduo",
+          "minLevel": 26,
+          "maxLevel": 29,
+          "rate": 20
+        },
+        {
+          "species": "meowth",
+          "minLevel": 25,
+          "maxLevel": 28,
+          "rate": 20
+        },
+        {
+          "species": "rattata",
+          "minLevel": 25,
+          "maxLevel": 28,
+          "rate": 15
+        }
       ]
-    },
-    "Pueblo Palette": {
-      "pokemon": []
     },
     "Bosque Verde": {
       "pokemon": [
-        { "species": "caterpie", "minLevel": 4, "maxLevel": 7, "rate": 30 },
-        { "species": "metapod", "minLevel": 5, "maxLevel": 8, "rate": 25 },
-        { "species": "weedle", "minLevel": 4, "maxLevel": 7, "rate": 20 },
-        { "species": "kakuna", "minLevel": 5, "maxLevel": 8, "rate": 15 },
-        { "species": "pikachu", "minLevel": 6, "maxLevel": 9, "rate": 10 }
+        {
+          "species": "caterpie",
+          "minLevel": 4,
+          "maxLevel": 7,
+          "rate": 30
+        },
+        {
+          "species": "metapod",
+          "minLevel": 5,
+          "maxLevel": 8,
+          "rate": 25
+        },
+        {
+          "species": "weedle",
+          "minLevel": 4,
+          "maxLevel": 7,
+          "rate": 20
+        },
+        {
+          "species": "kakuna",
+          "minLevel": 5,
+          "maxLevel": 8,
+          "rate": 15
+        },
+        {
+          "species": "pikachu",
+          "minLevel": 6,
+          "maxLevel": 9,
+          "rate": 10
+        }
       ]
     },
     "Cueva Montana": {
       "pokemon": [
-        { "species": "zubat", "minLevel": 8, "maxLevel": 12, "rate": 50 },
-        { "species": "geodude", "minLevel": 8, "maxLevel": 12, "rate": 40 },
-        { "species": "clefairy", "minLevel": 10, "maxLevel": 14, "rate": 10 }
+        {
+          "species": "zubat",
+          "minLevel": 8,
+          "maxLevel": 12,
+          "rate": 50
+        },
+        {
+          "species": "geodude",
+          "minLevel": 8,
+          "maxLevel": 12,
+          "rate": 40
+        },
+        {
+          "species": "clefairy",
+          "minLevel": 10,
+          "maxLevel": 14,
+          "rate": 10
+        }
       ]
     },
     "Lago Safari": {
       "pokemon": [
-        { "species": "psyduck", "minLevel": 15, "maxLevel": 25, "rate": 40 },
-        { "species": "slowpoke", "minLevel": 15, "maxLevel": 25, "rate": 30 },
-        { "species": "krabby", "minLevel": 15, "maxLevel": 25, "rate": 30 }
+        {
+          "species": "psyduck",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 40
+        },
+        {
+          "species": "slowpoke",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 30
+        },
+        {
+          "species": "krabby",
+          "minLevel": 15,
+          "maxLevel": 25,
+          "rate": 30
+        }
       ]
     }
   },

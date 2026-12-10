@@ -97,6 +97,33 @@
  * @type string
  * @default
  * 
+ * @command time
+ * @text Time / Day-Night
+ * @desc Reloj PMZ. mode=auto/day/night/set/pause/resume/speed/toggle/reset/show. day/night fuerza periodo; set pone hora; speed usa minutos juego por minuto real.
+ * @arg mode
+ * @text Mode
+ * @desc auto, day, night, set, pause, resume, speed, toggle, reset, show
+ * @type string
+ * @default auto
+ * @arg hour
+ * @text Hour
+ * @type number
+ * @min 0
+ * @max 23
+ * @default 12
+ * @arg minute
+ * @text Minute
+ * @type number
+ * @min 0
+ * @max 59
+ * @default 0
+ * @arg speed
+ * @text Speed
+ * @desc Minutos de juego por minuto real. 30 = 1 juego-minuto por 2 segundos. 0 pausa progresión.
+ * @type number
+ * @min 0
+ * @default 30
+ *
  * @command openCenter
  * @text Open Pokemon Center
  * @desc Abre el menu del Centro Pokemon.
@@ -641,6 +668,8 @@ Game_PMZ.prototype.initialize = function() {
     this._daycareSteps = 0;
     this._pokedexSeen = {};
     this._pokedexCaught = {};
+    this._pokedexSeenAt = {};
+    this._pokedexCaughtAt = {};
     this._shopBought = {};
     this._startTime = Date.now();
     
@@ -677,6 +706,25 @@ Game_PMZ.prototype.setSafariSteps = function(v) { this._safariSteps = Math.max(0
 Game_PMZ.prototype.daycare = function() { return this._daycare; };
 Game_PMZ.prototype.pokedexSeen = function() { return this._pokedexSeen; };
 Game_PMZ.prototype.pokedexCaught = function() { return this._pokedexCaught; };
+// Ultimo mapa donde se vio / se capturo cada especie (nombre interno del mapa).
+Game_PMZ.prototype.pokedexSeenAt = function() {
+    if (!this._pokedexSeenAt) this._pokedexSeenAt = {};
+    return this._pokedexSeenAt;
+};
+Game_PMZ.prototype.pokedexCaughtAt = function() {
+    if (!this._pokedexCaughtAt) this._pokedexCaughtAt = {};
+    return this._pokedexCaughtAt;
+};
+Game_PMZ.prototype.setSeenAt = function(key, place) {
+    if (!key || !place) return;
+    this.pokedexSeenAt()[String(key).toLowerCase()] = place;
+};
+Game_PMZ.prototype.setCaughtAt = function(key, place) {
+    if (!key || !place) return;
+    this.pokedexCaughtAt()[String(key).toLowerCase()] = place;
+};
+Game_PMZ.prototype.seenAt = function(key) { return this.pokedexSeenAt()[String(key).toLowerCase()] || ''; };
+Game_PMZ.prototype.caughtAt = function(key) { return this.pokedexCaughtAt()[String(key).toLowerCase()] || ''; };
 Game_PMZ.prototype.seenCount = function() { return Object.keys(this._pokedexSeen).length; };
 Game_PMZ.prototype.caughtCount = function() { return Object.keys(this._pokedexCaught).length; };
 Game_PMZ.prototype.playTime = function() { return Math.floor((Date.now() - (this._startTime || Date.now())) / 1000); };
@@ -719,19 +767,34 @@ PMZ.Status = {
     _sleepTurns: {},
     _confuseTurns: {},
 
-    canApply: function(pokemon, status) {
-        if (status === 'poison' && PMZ.Abilities.hasEffect(pokemon, 'status_immunity', 'poison')) return false;
-        if (status === 'paralyze' && PMZ.Abilities.hasEffect(pokemon, 'status_immunity', 'paralyze')) return false;
-        if (status === 'sleep' && PMZ.Abilities.hasEffect(pokemon, 'status_immunity', 'sleep')) return false;
-        if (status === 'burn' && PMZ.Abilities.hasEffect(pokemon, 'status_immunity', 'burn')) return false;
-        if (status === 'freeze' && PMZ.Abilities.hasEffect(pokemon, 'status_immunity', 'freeze')) return false;
-        if (status === 'confusion' && PMZ.Abilities.hasEffect(pokemon, 'status_immunity', 'confusion')) return false;
+    canApply: function(pokemon, status, attacker) {
+        // Hook generico de habilidades: immunity, limber, insomnia, owntempo,
+        // magmaarmor, waterveil, vitalspirit... (cualquier estado, incluido
+        // 'toxic' cuando se anada). Los checks de abajo se mantienen por si
+        // PMZ.Abilities todavia no esta disponible.
+        if (!pokemon) return false;
+        if (PMZ.Abilities && PMZ.Abilities.hasEffect && PMZ.Abilities.hasEffect(pokemon, 'full_immunity') &&
+                !(attacker && PMZ.Abilities.ignoreDefAbilities && PMZ.Abilities.ignoreDefAbilities(attacker))) return false;
+        if (PMZ.Abilities && PMZ.Abilities.statusBlocked) {
+            if (PMZ.Abilities.statusBlocked(pokemon, status, attacker)) return false;
+        }
+        var blockedBy = function(effect) {
+            return PMZ.Abilities && PMZ.Abilities.defAbilityActive ?
+                PMZ.Abilities.defAbilityActive(attacker, pokemon, 'status_immunity', effect) :
+                PMZ.Abilities.hasEffect(pokemon, 'status_immunity', effect);
+        };
+        if (status === 'poison' && blockedBy('poison')) return false;
+        if (status === 'paralyze' && blockedBy('paralyze')) return false;
+        if (status === 'sleep' && blockedBy('sleep')) return false;
+        if (status === 'burn' && blockedBy('burn')) return false;
+        if (status === 'freeze' && blockedBy('freeze')) return false;
+        if (status === 'confusion' && blockedBy('confusion')) return false;
         return true;
     },
 
-    apply: function(pokemon, status) {
+    apply: function(pokemon, status, attacker) {
         if (!pokemon || pokemon.status) return false;
-        if (!this.canApply(pokemon, status)) return false;
+        if (!this.canApply(pokemon, status, attacker)) return false;
         pokemon.status = status;
         if (status === 'sleep') this._sleepTurns[pokemon._battleId] = Math.floor(Math.random() * 3) + 1;
         if (status === 'confusion') this._confuseTurns[pokemon._battleId] = Math.floor(Math.random() * 4) + 2;
@@ -762,6 +825,12 @@ PMZ.Status = {
         }
 
         if (pokemon.status === 'poison' || pokemon.status === 'toxic') {
+            // Poison Heal recupera PS en vez de perderlos; Magic Guard no perjudica.
+            if (PMZ.Abilities && PMZ.Abilities.hasEffect(pokemon, 'poisonheal')) {
+                var poisonHeal = Math.max(1, Math.floor(pokemon.maxHp / 8));
+                pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + poisonHeal);
+                return { damaged: false, msg: pokemon.name + ' recupera PS con Poison Heal!' };
+            }
             // Magic Guard: immune to indirect damage
             if (PMZ.Abilities && PMZ.Abilities.immuneIndirect && PMZ.Abilities.immuneIndirect(pokemon)) {
                 return { damaged: false, msg: pokemon.name + ' no se ve afectado por el veneno (Magic Guard)!' };
@@ -785,7 +854,8 @@ PMZ.Status = {
 
         if (pokemon.status === 'sleep') {
             if (this._sleepTurns[pokemon._battleId] !== undefined) {
-                this._sleepTurns[pokemon._battleId]--;
+                var sleepStep = PMZ.Abilities.hasEffect(pokemon, 'early_bird') ? 2 : 1;
+                this._sleepTurns[pokemon._battleId] -= sleepStep;
                 if (this._sleepTurns[pokemon._battleId] <= 0) {
                     this.cure(pokemon);
                     return { damaged: false, msg: pokemon.name + ' desperto!' };
@@ -835,6 +905,8 @@ PMZ.Status = {
             // 25% chance of being fully paralyzed
             if (Math.random() < 0.25) return false;
         }
+        // Attract: 50% de no actuar mientras dura la infatuacion.
+        if (pokemon._infatuated && Math.random() < 0.5) return false;
         // Flinch (set by King's Rock / Razor Fang / flinch_chance effect)
         if (pokemon._flinchNextTurn) {
             pokemon._flinchNextTurn = false;
@@ -851,6 +923,9 @@ PMZ.Status = {
     // Modifier for speed based on status
     speedMod: function(pokemon) {
         if (!pokemon) return 1;
+        if (PMZ.Abilities && PMZ.Abilities.hasEffect(pokemon, 'quick_feet')) {
+            return pokemon.status ? 1.5 : 1;
+        }
         if (pokemon.status === 'paralyze') return 0.5;
         return 1;
     },
@@ -1013,6 +1088,7 @@ PMZ.Pokemon = {
     replaceMove: function(p, index, newMove) { return p ? p.replaceMove(index, newMove) : false; },
     canLearn: function(p, moveKey) { return p ? p.canLearn(moveKey) : false; },
     teachMove: function(p, moveKey) { return p ? p.teachMove(moveKey) : { success: false, msg: 'Invalid' }; },
+    forceTeachMove: function(p, moveKey) { return p ? p.forceTeachMove(moveKey) : false; },
     _pushMove: function(p, moveKey, moveData) { if (p) p._pushMove(moveKey, moveData); },
 };
 
@@ -1275,27 +1351,67 @@ PMZ.Pokemon.getGender = function(species) { return Game_Pokemon.getGender(specie
 // PMZ.Time - Ciclo dia/noche
 // ============================================================================
 PMZ.Time = {
-    getHour: function() {
-        if ($gameSystem && $gameSystem._pmzTimeHour !== undefined) {
-            return $gameSystem._pmzTimeHour;
-        }
-        // Map frame count to time: 0 = 6am
-        var frames = $gameSystem ? ($gameSystem._frameCount || Graphics.frameCount || 0) : 0;
-        var totalMinutes = Math.floor(frames / 60 / 2); // 2 real seconds = 1 game minute
-        var hour = (6 + Math.floor(totalMinutes / 60)) % 24;
-        return hour;
+    // Reloj persistente. Sin `_pmzTimeMinutes`, cae al reloj antiguo basado
+    // en frames; con `_pmzTimeHour`, respeta saves antiguos con hora fijada.
+    _system: function() { return typeof $gameSystem !== 'undefined' ? $gameSystem : null; },
+    _wrap: function(n, max) { var m = Number(n) || 0; max = max || 24; return ((m % max) + max) % max; },
+    _clampSpeed: function(n) { var v = Number(n); if (!isFinite(v)) v = 30; return Math.max(0, v); },
+    _rawTotalMinutes: function() {
+        var sys = this._system(); if (!sys) return 12 * 60;
+        if (sys._pmzTimeMinutes !== undefined) return this._wrap(sys._pmzTimeMinutes, 1440);
+        if (sys._pmzTimeHour !== undefined) return this._wrap(sys._pmzTimeHour, 24) * 60;
+        // Compatibilidad con el reloj original: 0 = 6am; 1 juego-minuto
+        // por 2 segundos reales. Si no hay frames, salida mediodía.
+        var frames = sys._frameCount || (typeof Graphics !== 'undefined' ? Graphics.frameCount : 0) || 0;
+        var totalMinutes = Math.floor(frames / 60 / 2);
+        return this._wrap(6 * 60 + totalMinutes, 1440);
     },
+
+    _sync: function() {
+        var sys = this._system(); if (!sys) return;
+        sys._pmzTimeHour = this.getHour();
+        sys._pmzTimeMinute = this.getMinute();
+    },
+
+    _checkTimeEvolutions: function() {
+        if (typeof PMZ !== 'undefined' && PMZ.Evolution && PMZ.Evolution.checkTimeEvolutions) PMZ.Evolution.checkTimeEvolutions();
+    },
+
+    getHour: function() { return Math.floor(this._rawTotalMinutes() / 60); },
+    getMinute: function() { return Math.floor(this._rawTotalMinutes() % 60); },
+    getDay: function() { var sys = this._system(); return sys ? Math.floor(Number(sys._pmzTimeDay) || 0) : 0; },
+
     getPeriod: function() {
+        var sys = this._system();
+        var mode = sys && (sys._pmzTimeMode || sys._pmzTimeDayNightMode);
+        if (mode === 'day') return 'day';
+        if (mode === 'night') return 'night';
         var h = this.getHour();
         if (h >= 5 && h < 10) return 'morning';
         if (h >= 10 && h < 17) return 'day';
         if (h >= 17 && h < 20) return 'evening';
         return 'night';
     },
+
     isNight: function() {
+        var sys = this._system();
+        var mode = sys && (sys._pmzTimeMode || sys._pmzTimeDayNightMode);
+        if (mode === 'day') return false;
+        if (mode === 'night') return true;
         var p = this.getPeriod();
         return p === 'night' || p === 'evening';
     },
+
+    getDayNight: function() { return this.isNight() ? 'night' : 'day'; },
+    getTime: function() {
+        return { hour: this.getHour(), minute: this.getMinute(), day: this.getDay(), period: this.getPeriod(), dayNight: this.getDayNight(), isNight: this.isNight() };
+    },
+    formatTime: function() {
+        var h = String(this.getHour()).padStart(2, '0');
+        var m = String(this.getMinute()).padStart(2, '0');
+        return 'Día ' + (this.getDay() + 1) + ' · ' + h + ':' + m + ' · ' + this.getDayNight();
+    },
+
     getTint: function() {
         switch (this.getPeriod()) {
             case 'morning': return { r: 180, g: 180, b: 180, gray: 0 };
@@ -1304,12 +1420,79 @@ PMZ.Time = {
             case 'night': return { r: 40, g: 40, b: 120, gray: 60 };
         }
     },
-    setHour: function(h) {
-        if (!$gameSystem) return;
-        $gameSystem._pmzTimeHour = h % 24;
+
+    applyTint: function() {
+        if (typeof $gameScreen === 'undefined' || !$gameScreen || typeof $gameScreen.startTone !== 'function') return;
+        var tint = this.getTint(); if (!tint) return;
+        $gameScreen.startTone([tint.r - 128, tint.g - 128, tint.b - 128, tint.gray || 0], 30);
     },
+
+    setTime: function(hour, minute, day) {
+        var sys = this._system(); if (!sys) return;
+        var h = Math.floor(Number(hour) || 0), m = Math.floor(Number(minute) || 0);
+        var total = h * 60 + m; var dayCarry = Math.floor(total / 1440); var totalInDay = this._wrap(total, 1440);
+        var baseDay = day !== undefined ? Math.floor(Number(day) || 0) : this.getDay();
+        sys._pmzTimeMinutes = totalInDay; sys._pmzTimeDay = baseDay + dayCarry;
+        sys._pmzTimeRemainder = 0; sys._pmzTimeLastRealTime = Date.now();
+        this._sync(); this.applyTint(); this._checkTimeEvolutions(); return this.getTime();
+    },
+    setHour: function(h) { return this.setTime(h, 0); },
+    setMinute: function(m) { return this.setTime(this.getHour(), m); },
+
+    advanceMinutes: function(minutes) {
+        var sys = this._system(); if (!sys) return this.getTime();
+        var n = Number(minutes) || 0; if (!n) return this.getTime();
+        var current = this._rawTotalMinutes(); var day = this.getDay();
+        var next = current + n; var dayChange = Math.floor(next / 1440); var nextMinutes = this._wrap(next, 1440);
+        var wasDayNight = this.getDayNight();
+        sys._pmzTimeMinutes = nextMinutes; sys._pmzTimeDay = day + dayChange;
+        this._sync(); if (wasDayNight !== this.getDayNight()) this._checkTimeEvolutions(); return this.getTime();
+    },
+
+    setDayNight: function(mode) {
+        var sys = this._system(); if (!sys) return;
+        mode = String(mode || 'auto').toLowerCase();
+        if (mode === 'day') { sys._pmzTimeMode = 'day'; sys._pmzTimeMinutes = 12 * 60; }
+        else if (mode === 'night') { sys._pmzTimeMode = 'night'; sys._pmzTimeMinutes = 0; }
+        else { sys._pmzTimeMode = null; } // `auto` restaura natural
+        if (mode === 'auto') { sys._pmzTimeMode = null; sys._pmzTimePaused = false; }
+        sys._pmzTimeLastRealTime = Date.now(); this._sync(); this.applyTint(); this._checkTimeEvolutions(); return this.getTime();
+    },
+    setDay: function() { return this.setDayNight('day'); },
+    setNight: function() { return this.setDayNight('night'); },
+    setAuto: function() { return this.setDayNight('auto'); },
+    toggleDayNight: function() { return this.setDayNight(this.isNight() ? 'day' : 'night'); },
+
+    setPaused: function(paused) {
+        var sys = this._system(); if (!sys) return; sys._pmzTimePaused = !!paused; sys._pmzTimeLastRealTime = Date.now(); sys._pmzTimeRemainder = 0; return this.getTime();
+    },
+    pause: function() { return this.setPaused(true); },
+    resume: function() { return this.setPaused(false); },
+    setSpeed: function(minutesPerRealMinute) { var sys = this._system(); if (!sys) return; sys._pmzTimeSpeed = this._clampSpeed(minutesPerRealMinute); return this.getTime(); },
+    getSpeed: function() { var sys = this._system(); return sys && sys._pmzTimeSpeed !== undefined ? this._clampSpeed(sys._pmzTimeSpeed) : 30; },
+
+    update: function() {
+        var sys = this._system(); if (!sys) return;
+        var now = Date.now(); var last = sys._pmzTimeLastRealTime;
+        if (sys._pmzTimeMinutes === undefined) {
+            sys._pmzTimeMinutes = this._rawTotalMinutes();
+            sys._pmzTimeDay = sys._pmzTimeDay || 0;
+        }
+        if (last === undefined) { sys._pmzTimeLastRealTime = now; this._sync(); return; }
+        var delta = Math.max(0, now - last); sys._pmzTimeLastRealTime = now;
+        if (sys._pmzTimePaused) { sys._pmzTimeRemainder = 0; this._sync(); return; }
+        var speed = sys._pmzTimeSpeed !== undefined ? this._clampSpeed(sys._pmzTimeSpeed) : 30; // 1 juego-minuto por 2 s reales
+        if (speed <= 0) { sys._pmzTimeRemainder = 0; this._sync(); return; }
+        var totalMinutes = (sys._pmzTimeRemainder || 0) + (delta * speed / 60000);
+        var whole = Math.floor(totalMinutes); sys._pmzTimeRemainder = totalMinutes - whole;
+        if (whole > 0) this.advanceMinutes(whole); else this._sync();
+    },
+
     resetToSystem: function() {
-        if ($gameSystem) delete $gameSystem._pmzTimeHour;
+        var sys = this._system(); if (!sys) return;
+        delete sys._pmzTimeHour; delete sys._pmzTimeMinute; delete sys._pmzTimeMinutes; delete sys._pmzTimeDay;
+        delete sys._pmzTimeMode; delete sys._pmzTimeDayNightMode; delete sys._pmzTimePaused; delete sys._pmzTimeSpeed;
+        delete sys._pmzTimeRemainder; delete sys._pmzTimeLastRealTime; this.applyTint();
     }
 };
 
@@ -1326,6 +1509,7 @@ PMZ.Weather = {
     set: function(w, dur) {
         this._weather = w;
         this._duration = dur || 5;
+        if (PMZ.Abilities && PMZ.Abilities.syncForecastAll) PMZ.Abilities.syncForecastAll();
     },
     is: function(type) {
         return this._weather === type;
@@ -1333,12 +1517,14 @@ PMZ.Weather = {
     clear: function() {
         this._weather = 'none';
         this._duration = 0;
+        if (PMZ.Abilities && PMZ.Abilities.syncForecastAll) PMZ.Abilities.syncForecastAll();
     },
     tick: function() {
         if (this._duration > 0) {
             this._duration--;
             if (this._duration <= 0) this._weather = 'none';
         }
+        if (PMZ.Abilities && PMZ.Abilities.syncForecastAll) PMZ.Abilities.syncForecastAll();
     },
     getEffect: function() {
         switch (this._weather) {
@@ -1369,16 +1555,17 @@ PMZ.Weather = {
     // Apply weather effects in the battle scene
     applyToBattleScene: function(scene) {
         var effect = this.getEffect();
-        // scene.updateBackground is updated to show weather
-        if (this._weather === 'rain') {
-            scene._msgWindow.setText('¡Esta lloviendo!');
-        } else if (this._weather === 'sun') {
-            scene._msgWindow.setText('¡El sol brilla intensamente!');
-        } else if (this._weather === 'sandstorm') {
-            scene._msgWindow.setText('¡Hay una tormenta de arena!');
-        } else if (this._weather === 'hail') {
-            scene._msgWindow.setText('¡Esta granizando!');
-        }
+        // Puede llamarse sin escena (desde PMZ.Effects, que recibe el core) o
+        // con una escena sin ventana de mensajes: el clima ya esta aplicado.
+        var setMsg = function (text) {
+            if (scene && scene._msgWindow && typeof scene._msgWindow.setText === 'function') {
+                scene._msgWindow.setText(text);
+            }
+        };
+        if (this._weather === 'rain') setMsg('¡Esta lloviendo!');
+        else if (this._weather === 'sun') setMsg('¡El sol brilla intensamente!');
+        else if (this._weather === 'sandstorm') setMsg('¡Hay una tormenta de arena!');
+        else if (this._weather === 'hail') setMsg('¡Esta granizando!');
     }
 };
 
@@ -1596,6 +1783,124 @@ PMZ.Badges = {
 };
 
 // ============================================================================
+// PMZ.FieldMoves - acciones de MO en el mapa
+// ============================================================================
+PMZ.FieldMoves = {
+    aliases: {
+        hmcut: 'cut', hmfly: 'fly', hmsurf: 'surf', hmstrength: 'strength',
+        hmflash: 'flash', hmrocksmash: 'rocksmash', hmwaterfall: 'waterfall',
+        hmdive: 'dive', hmwhirlpool: 'whirlpool', rock_smash: 'rocksmash'
+    },
+
+    _key: function(moveKey) {
+        var key = String(moveKey || '').toLowerCase();
+        return this.aliases[key] || key;
+    },
+
+    _msg: function(text) { if ($gameMessage) $gameMessage.add(text); },
+
+    _triggerFrontEvent: function(moveKey) {
+        if ($gameTemp) {
+            $gameTemp._pmzFieldMove = moveKey;
+            $gameTemp._pmzFieldMoveOnce = moveKey;
+        }
+        if ($gamePlayer && typeof $gamePlayer.checkEventTriggerThere === 'function') {
+            $gamePlayer.checkEventTriggerThere([0, 1, 2]);
+        }
+    },
+
+    _transferTo: function(dest) {
+        if (!dest || !$gamePlayer || typeof $gamePlayer.reserveTransfer !== 'function') return false;
+        var mapId = Number(dest.mapId || dest.map || dest.mapIdx) || 0;
+        if (!mapId) return false;
+        var x = Number(dest.x); if (!isFinite(x)) x = 0;
+        var y = Number(dest.y); if (!isFinite(y)) y = 0;
+        var direction = Number(dest.direction || dest.dir) || 0;
+        var fadeType = dest.fadeType !== undefined ? Number(dest.fadeType) : 2;
+        $gamePlayer.reserveTransfer(mapId, Math.floor(x), Math.floor(y), direction, fadeType);
+        return true;
+    },
+
+    _argsDestination: function(args) {
+        args = args || {};
+        var mapId = Number(args.mapId || args.map || args.destinationMapId) || 0;
+        if (args.mapName && typeof $gameMapInfos !== 'undefined' && $gameMapInfos) {
+            var wanted = String(args.mapName).toLowerCase();
+            for (var i = 1; i < $gameMapInfos.length; i++) {
+                var info = $gameMapInfos[i];
+                if (info && String(info.name || '').toLowerCase() === wanted) { mapId = info.id; break; }
+            }
+        }
+        if (!mapId) return null;
+        return { mapId: mapId, x: args.x || 0, y: args.y || 0, direction: args.direction || args.dir || 0 };
+    },
+
+    use: function(moveKey, user, args) {
+        args = args || {};
+        var key = this._key(moveKey);
+        if (!key) return { used: false, msg: 'Falta el nombre de la MO.' };
+
+        var force = args.force === true || args.force === 'true';
+        if (!force && PMZ.HM && PMZ.HM.canUse) {
+            var check = PMZ.HM.canUse(key);
+            if (!check.can) return { used: false, msg: check.reason || 'No puedes usar esa MO ahora.' };
+        }
+
+        switch (key) {
+        case 'cut':
+            this._triggerFrontEvent(key); return { used: true, msg: 'Se usa Cut.' };
+        case 'rocksmash':
+            this._triggerFrontEvent(key); return { used: true, msg: 'Se usa Rock Smash.' };
+        case 'strength':
+            this._triggerFrontEvent(key); return { used: true, msg: 'Se usa Strength.' };
+        case 'waterfall':
+            this._triggerFrontEvent(key); return { used: true, msg: 'Se usa Waterfall.' };
+        case 'whirlpool':
+            this._triggerFrontEvent(key); return { used: true, msg: 'Se usa Whirlpool.' };
+        case 'flash':
+            this._triggerFrontEvent(key);
+            if (typeof $gameScreen !== 'undefined' && $gameScreen) {
+                if (typeof $gameScreen.startFlash === 'function') $gameScreen.startFlash([255, 255, 255, 255], 30);
+                if ($gameTemp) $gameTemp._pmzFlash = true;
+                $gameScreen._brightness = 255;
+            }
+            return { used: true, msg: 'Se usa Flash.' };
+        case 'surf':
+            if (PMZ.Overworld) {
+                if (PMZ.Overworld.isSurfing && PMZ.Overworld.isSurfing()) {
+                    PMZ.Overworld.endSurf(); return { used: true, msg: 'Se baja de Surf.' };
+                }
+                if (PMZ.Overworld.startSurf) {
+                    var surfOk = PMZ.Overworld.startSurf();
+                    return { used: surfOk, msg: surfOk ? 'Se usa Surf.' : '' };
+                }
+            }
+            return { used: false, msg: 'No se puede usar Surf aqui.' };
+        case 'fly': {
+            var dest = this._argsDestination(args);
+            if (!dest && $gamePMZ && typeof $gamePMZ.lastPokeCenter === 'function') dest = $gamePMZ.lastPokeCenter();
+            if (!this._transferTo(dest)) return { used: false, msg: 'Fly necesita destino (mapId,x,y) o un Pokecenter registrado.' };
+            return { used: true, msg: 'Se usa Fly.' };
+        }
+        case 'dive': {
+            var diveDest = this._argsDestination(args);
+            if (!diveDest && $gamePlayer && $gamePlayer._pmzDiveReturn) diveDest = $gamePlayer._pmzDiveReturn;
+            if (!diveDest) return { used: false, msg: 'Dive necesita destino (mapId,x,y); no hay retorno registrado.' };
+            if ($gamePlayer && $gamePlayer._pmzDiveReturn && !this._argsDestination(args)) {
+                var returnDest = $gamePlayer._pmzDiveReturn; $gamePlayer._pmzDiveReturn = null; this._transferTo(returnDest);
+            } else {
+                if ($gamePlayer) $gamePlayer._pmzDiveReturn = { mapId: $gameMap._mapId, x: $gamePlayer.x, y: $gamePlayer.y };
+                this._transferTo(diveDest);
+            }
+            return { used: true, msg: 'Se usa Dive.' };
+        }
+        default:
+            return { used: false, msg: 'MO no reconocida: ' + key };
+        }
+    }
+};
+
+// ============================================================================
 // PMZ.HM - Movimientos de MO (campo)
 // ============================================================================
 PMZ.HM = {
@@ -1632,10 +1937,54 @@ PMZ.HM = {
         }
         return { can: false, reason: 'Ningun Pokemon conoce ese MO!' };
     },
-    useHM: function(moveKey, user) {
-        return { used: true };
+    useHM: function(moveKey, user, args) {
+        return PMZ.FieldMoves.use(moveKey, user, args || {});
+    },
+
+    // Un solo comando de plugin para tener todas las MO disponibles.
+    // Añade todos los objetos MO, enseña todas las MO posibles y concede
+    // medallas. Con los 4 slots normales por Pokemon, reemplaza el ultimo slot
+    // si hace falta; no toca TMs ni movimientos ya aprendidos.
+    unlockAllMO: function() {
+        var items = (PMZ.Data && PMZ.Data._cache && PMZ.Data._cache.items) || {};
+        var hmItemKeys = Object.keys(items).filter(function(key) { return items[key] && items[key].type === 'hm'; });
+        var hmMoves = [];
+        hmItemKeys.forEach(function(key) {
+            var moveKey = items[key].move;
+            if (moveKey && hmMoves.indexOf(moveKey) < 0 && PMZ.Data.move(moveKey)) hmMoves.push(moveKey);
+        });
+
+        var itemsAdded = 0;
+        hmItemKeys.forEach(function(key) {
+            if (PMZ.Items && PMZ.Items.has && PMZ.Items.has(key)) return;
+            if (PMZ.Items && PMZ.Items.add) { PMZ.Items.add(key, 1); itemsAdded++; }
+        });
+
+        var movesTaught = 0;
+        var party = (typeof $gamePMZ !== 'undefined' && $gamePMZ) ? $gamePMZ.party() : [];
+        (party || []).forEach(function(pokemon) {
+            if (!pokemon) return;
+            hmMoves.forEach(function(moveKey) {
+                if (PMZ.Pokemon.forceTeachMove(pokemon, moveKey)) movesTaught++;
+            });
+        });
+
+        var badgesGranted = 0;
+        if (PMZ.Badges && PMZ.Badges.list && typeof $gamePMZ !== 'undefined' && $gamePMZ) {
+            PMZ.Badges.list().forEach(function(badge) {
+                if (!badge || !badge.key || $gamePMZ.hasBadge(badge.key)) return;
+                $gamePMZ.giveBadge(badge.key); badgesGranted++;
+            });
+        }
+
+        var result = { itemsAdded: itemsAdded, hmItems: hmItemKeys.length, hmMoves: hmMoves.length,
+            movesTaught: movesTaught, badgesGranted: badgesGranted };
+        if (PMZ.Menu) PMZ.Menu._unlockAllMO = result;
+        return result;
     }
 };
+
+PMZ.HM.unlockAllHM = PMZ.HM.unlockAllMO;
 
 // ============================================================================
 // PMZ.Safari - Zona Safari
@@ -1709,13 +2058,23 @@ PMZ.Utils = {
         return td ? td.color : '#A8A878';
     },
     
-    drawTypeBadge: function(contents, typeKey, x, y, w, h) {
+    drawTypeBadge: function(contents, typeKey, x, y, w, h, onReady) {
         var bmp = PMZ.Data.typeImage(typeKey);
         if (bmp && bmp.isReady()) {
             contents.blt(bmp, 0, 0, bmp.width, bmp.height, x, y, w, h);
         } else {
+            // Placeholder mientras carga. Sin listener la insignia se quedaria
+            // en un rectangulo de color para siempre, aunque la imagen ya este
+            // lista: se avisa UNA vez por bitmap para que el panel se repinte.
             var tc = this.typeColor(typeKey);
             contents.fillRect(x, y, w, h, tc);
+            if (bmp && !bmp.isError() && typeof onReady === 'function') {
+                bmp.addLoadListener(function(loaded) {
+                    if (loaded && loaded.isReady()) {
+                        try { onReady(); } catch (e) {}
+                    }
+                });
+            }
         }
     },
     
@@ -1751,17 +2110,29 @@ PMZ.Icons = {
         if (bmp.isReady()) {
             contents.blt(bmp, 0, 0, bmp.width, bmp.height, x, y, w, h);
         } else if (!bmp.isError()) {
-            // El bitmap carga asincronico: dibuja SOLO el icono cuando este
-            // listo (blt directo). No se redibuja el contenedor completo:
-            // con listas grandes (pokedex 386) un refresh por carga encadena
-            // cientos de refrescos y congela el juego. Los bitmaps que
-            // fallaron (icono inexistente) no registran listener, evitando
-            // acumular callbacks muertos en cada refresh.
-            bmp.addLoadListener(function(loaded) {
-                if (contents && loaded && loaded.isReady()) {
-                    try { contents.blt(loaded, 0, 0, loaded.width, loaded.height, x, y, w, h); } catch (e) {}
-                }
-            });
+            if (typeof onReady === 'function') {
+                // La pagina/lista que pidio el icono quiere REPINTARSE cuando
+                // este cargue (asi el icono nunca se queda fijo ni se dibuja
+                // el icono de una especie en otra). Se llama SOLO una vez por
+                // bitmap en el callback; no hace su propio blt.
+                bmp.addLoadListener(function(loaded) {
+                    if (loaded && loaded.isReady() && typeof onReady === 'function') {
+                        try { onReady(); } catch (e) {}
+                    }
+                });
+            } else {
+                // Modo antiguo: dibuja SOLO el icono cuando este listo (blt
+                // directo). No se redibuja el contenedor completo: con listas
+                // grandes (pokedex 386) un refresh por carga encadena cientos
+                // de refrescos y congela el juego. Los bitmaps que fallaron
+                // (icono inexistente) no registran listener, evitando acumular
+                // callbacks muertos en cada refresh.
+                bmp.addLoadListener(function(loaded) {
+                    if (contents && loaded && loaded.isReady()) {
+                        try { contents.blt(loaded, 0, 0, loaded.width, loaded.height, x, y, w, h); } catch (e) {}
+                    }
+                });
+            }
         }
     }
 };
@@ -1938,12 +2309,9 @@ PMZ.ItemIcons = {
     var _Scene_Map_update2 = Scene_Map.prototype.update;
     Scene_Map.prototype.update = function() {
         _Scene_Map_update2.call(this);
-        if (PMZ.Time && Graphics.frameCount % 120 === 0 && typeof $gameScreen.startTone === 'function') {
-            var tint = PMZ.Time.getTint();
-            if (tint) {
-                $gameScreen.startTone([tint.r - 128, tint.g - 128, tint.b - 128, tint.gray || 0], 60);
-            }
-        }
+        if (PMZ.Time && PMZ.Time.update) PMZ.Time.update();
+        if (PMZ.Evolution && PMZ.Evolution.processPendingOnMap) PMZ.Evolution.processPendingOnMap();
+        if (PMZ.Time && Graphics.frameCount % 120 === 0) PMZ.Time.applyTint();
     };
     
     Scene_Map.prototype._startPmzEncounter = function() {
@@ -2007,6 +2375,31 @@ PMZ.ItemIcons = {
     PluginManager.registerCommand('PMZ_Core', 'openBag', function(args) {
         if (typeof Scene_PMZ_Bag !== 'undefined') {
             SceneManager.push(Scene_PMZ_Bag);
+        }
+    });
+
+    PluginManager.registerCommand('PMZ_Core', 'time', function(args) {
+        args = args || {};
+        var mode = String(args.mode || 'auto').toLowerCase();
+        var time = PMZ.Time;
+        if (mode === 'day') time.setDayNight('day');
+        else if (mode === 'night') time.setDayNight('night');
+        else if (mode === 'auto' || mode === 'automatic') time.setDayNight('auto');
+        else if (mode === 'set' || mode === 'settime') {
+            var hour = Number(args.hour); if (!isFinite(hour)) hour = 12;
+            var minute = Number(args.minute); if (!isFinite(minute)) minute = 0;
+            time.setTime(hour, minute);
+        } else if (mode === 'pause' || mode === 'paused') time.pause();
+        else if (mode === 'resume' || mode === 'unpause') time.resume();
+        else if (mode === 'speed') {
+            var speed = Number(args.speed); if (!isFinite(speed)) speed = 30;
+            time.setSpeed(speed);
+        } else if (mode === 'toggle') time.toggleDayNight();
+        else if (mode === 'reset') time.resetToSystem();
+        // mode=show y cualquier modo conocido muestran el estado; no se ejecuta silenciosamente.
+        if ($gameMessage) {
+            var info = time.formatTime ? time.formatTime() : (time.getHour() + ':' + time.getMinute());
+            $gameMessage.add(info + ' · velocidad ' + (time.getSpeed ? time.getSpeed() : 30));
         }
     });
 

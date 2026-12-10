@@ -39,11 +39,29 @@ PMZ.HoldItems = {
         return true;
     },
     hasItem: function(pokemon, itemKey) {
-        var held = pokemon.heldItems || [];
-        return held.indexOf(itemKey) >= 0;
+        if (!pokemon || !pokemon.heldItems || pokemon.heldItems.length === 0) return false;
+        if (PMZ.Abilities && PMZ.Abilities.hasEffect && PMZ.Abilities.hasEffect(pokemon, 'klutz')) return false;
+        return pokemon.heldItems.indexOf(itemKey) >= 0;
     },
     heldItems: function(pokemon) {
-        return pokemon.heldItems || [];
+        if (!pokemon || !pokemon.heldItems || pokemon.heldItems.length === 0) return [];
+        if (PMZ.Abilities && PMZ.Abilities.hasEffect && PMZ.Abilities.hasEffect(pokemon, 'klutz')) return [];
+        return pokemon.heldItems;
+    },
+    consumeItem: function(pokemon, itemKey, effectName) {
+        if (!pokemon || !pokemon.heldItems) return null;
+        var idx = -1;
+        if (itemKey && pokemon.heldItems.indexOf(itemKey) >= 0) idx = pokemon.heldItems.indexOf(itemKey);
+        else if (effectName) {
+            for (var i = 0; i < pokemon.heldItems.length; i++) {
+                var data = this.getItemData(pokemon.heldItems[i]);
+                if (data && data.effect === effectName) { idx = i; break; }
+            }
+        } else if (pokemon.heldItems.length > 0) idx = 0;
+        if (idx < 0) return null;
+        var removed = pokemon.heldItems.splice(idx, 1)[0];
+        pokemon._unburden = true;
+        return removed;
     },
     getItemData: function(itemKey) {
         return PMZ.Data.item(itemKey);
@@ -73,8 +91,9 @@ PMZ.HoldItems = {
         }
         return damage;
     },
-    // Apply held item recoil/penalty after attacking
-    afterAttack: function(attacker) {
+    // Apply held item recoil/penalty after attacking. `damageDealt` se usa por
+    // Shell Bell; llamadas antiguas con un solo argumento siguen funcionando.
+    afterAttack: function(attacker, damageDealt) {
         var items = this.heldItems(attacker);
         for (var i = 0; i < items.length; i++) {
             var data = this.getItemData(items[i]);
@@ -82,6 +101,11 @@ PMZ.HoldItems = {
             if (data.effect === 'life_orb' && data.recoil) {
                 var recoil = Math.max(1, Math.floor(attacker.maxHp * data.recoil));
                 attacker.currentHp = Math.max(0, attacker.currentHp - recoil);
+            }
+            if (data.effect === 'shell_bell' && damageDealt > 0) {
+                var fraction = data.healFraction || 0.125;
+                var heal = Math.max(1, Math.floor(damageDealt * fraction));
+                attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + heal);
             }
         }
     },
@@ -143,8 +167,12 @@ PMZ.HoldItems = {
         var items = this.heldItems(attacker);
         for (var i = 0; i < items.length; i++) {
             var data = this.getItemData(items[i]);
-            if (data && data.effect === 'kings_rock' && data.flinchChance) {
+            if (!data) continue;
+            if (data.effect === 'kings_rock' && data.flinchChance) {
                 if (Math.random() < data.flinchChance) return true;
+            }
+            if (items[i] === 'razorfang') {
+                if (Math.random() < (data.flinchChance || 0.1)) return true;
             }
         }
         return false;
@@ -158,6 +186,9 @@ PMZ.HoldItems = {
             var data = this.getItemData(items[i]);
             if (data && data.effect === 'bright_powder' && data.evasionMult) {
                 return data.evasionMult;
+            }
+            if (data && data.effect === 'lax_incense' && data.accuracyMult) {
+                return 1 / data.accuracyMult;
             }
         }
         return 1;
@@ -212,6 +243,7 @@ PMZ.Berries = {
         // HP heal branch (fixed or percent)
         if (cfg.berryHeal > 0 || cfg.berryHealPercent > 0) {
             var threshold = cfg.berryThreshold || 0.5;
+            if (PMZ.Abilities && PMZ.Abilities.hasEffect(pokemon, 'gluttony')) threshold = Math.min(0.5, threshold / 2);
             if (pokemon.currentHp > 0 && pokemon.currentHp < pokemon.maxHp * threshold) {
                 var heal = cfg.berryHealPercent > 0
                     ? Math.floor(pokemon.maxHp * cfg.berryHealPercent)
@@ -246,6 +278,30 @@ PMZ.Berries = {
 // PMZ.Evolution - Sistema de evolucion
 // ============================================================================
 PMZ.Evolution = {
+    _pending: [],
+
+    // Encolar una evolucion: el juego NO evoluciona inmediatamente; la escena
+    // activa mostrara el aviso "va a evolucionar en" y preguntara Si/No.
+    requestEvolution: function(p, evo) {
+        this._pending.push({ pokemon: p, evo: evo });
+    },
+
+    // Drena y devuelve la cola pendiente (la consume la escena que muestra el prompt).
+    takePendingEvolutions: function() {
+        var out = this._pending;
+        this._pending = [];
+        return out;
+    },
+
+    // ¿Tiene ya este pokemon una evolucion en cola? Para no encolar la misma
+    // varias veces mientras sigue subiendo de nivel en la misma batalla.
+    isQueued: function(p) {
+        for (var i = 0; i < this._pending.length; i++) {
+            if (this._pending[i].pokemon === p) return true;
+        }
+        return false;
+    },
+
     checkLevel: function(p) {
         var base = PMZ.Data.pokemon(p.species);
         if (!base || !base.evolutions) return null;
@@ -274,13 +330,43 @@ PMZ.Evolution = {
         }
         return null;
     },
+    // Intercambio real o simulado por evento. No inventa una segunda parte;
+    // reutiliza los requisitos `trade`, `item`, `tradeItem` ya presentes.
+    trade: function(p, heldItem) {
+        if (!p) return null;
+        var base = PMZ.Data.pokemon(p.species); if (!base || !base.evolutions) return null;
+        var item = heldItem || null;
+        p.heldItems = p.heldItems || [];
+
+        if (!item) {
+            // Busca primero un objeto que el propio Pokemon lleve, luego uno
+            // que el jugador tenga en la mochila, y finalmente trade sin objeto.
+            for (var i = 0; i < base.evolutions.length; i++) {
+                var candidate = base.evolutions[i]; if (!candidate.trade) continue;
+                var required = candidate.tradeItem || candidate.item || null;
+                if (!required) break;
+                if (p.heldItems.indexOf(required) >= 0 || (PMZ.Items && PMZ.Items.has(required))) { item = required; break; }
+            }
+        }
+
+        var evo = this.checkTrade(p, item); if (!evo) return null;
+        var requiredItem = evo.tradeItem || evo.item || null;
+        if (requiredItem) {
+            var heldIndex = p.heldItems.indexOf(requiredItem);
+            if (heldIndex >= 0) p.heldItems.splice(heldIndex, 1);
+            else if (PMZ.Items && PMZ.Items.has(requiredItem)) PMZ.Items.remove(requiredItem);
+        }
+        return this.evolve(p, evo);
+    },
+
     checkTrade: function(p, heldItem) {
         var base = PMZ.Data.pokemon(p.species);
         if (!base || !base.evolutions) return null;
         for (var i = 0; i < base.evolutions.length; i++) {
             var evo = base.evolutions[i];
             if (!evo.trade) continue;
-            if (evo.tradeItem && heldItem !== evo.tradeItem) continue;
+            var requiredItem = evo.tradeItem || evo.item || null;
+            if (requiredItem && heldItem !== requiredItem) continue;
             return evo;
         }
         return null;
@@ -322,6 +408,81 @@ PMZ.Evolution = {
         }
         return null;
     },
+    // Prompt secuencial en mapa (fuera de combate). Usa el choice de RPG Maker
+    // MZ; Si evoluciona, No conserva la especie. En combate NO roba el prompt:
+    // `Scene_PMZ_Battle` recoge `_pending` o muestra los suyos.
+    _mapEvolutionPromptOpen: false,
+    processPendingOnMap: function() {
+        if (this._mapEvolutionPromptOpen || !PMZ.Time) return false;
+        if (!$gameMessage || typeof $gameMessage.add !== 'function' || typeof $gameMessage.setChoices !== 'function') return false;
+        if (typeof $gameMessage.isBusy === 'function' && $gameMessage.isBusy()) return false;
+        if (typeof SceneManager !== 'undefined' && SceneManager._scene && SceneManager._scene.constructor &&
+                SceneManager._scene.constructor.name === 'Scene_PMZ_Battle') return false;
+        if (!this._pending || this._pending.length === 0) return false;
+
+        var queue = this.takePendingEvolutions(); var self = this; self._mapEvolutionPromptOpen = true;
+        function showNext() {
+            var it = queue.shift();
+            if (!it) { self._mapEvolutionPromptOpen = false; return; }
+            var pokemon = it.pokemon, evo = it.evo;
+            if (!pokemon || !evo || !PMZ.Data.pokemon(evo.to)) { showNext(); return; }
+            // Si otra acción ya lo evoluciono o lo reclamo, no duplicar.
+            var currentBase = PMZ.Data.pokemon(pokemon.species); var stillPossible = false;
+            if (currentBase && currentBase.evolutions) {
+                for (var i = 0; i < currentBase.evolutions.length; i++) {
+                    var candidate = currentBase.evolutions[i];
+                    if (candidate && candidate.to === evo.to) { stillPossible = true; break; }
+                }
+            }
+            if (!stillPossible) { showNext(); return; }
+
+            var nombre = pokemon.nickname || pokemon.name;
+            var evoBase = PMZ.Data.pokemon(evo.to) || { name: evo.to };
+            $gameMessage.add('¿' + nombre + ' quiere evolucionar en ' + evoBase.name + '?');
+            $gameMessage.setChoices(['Sí', 'No'], 0, 1);
+            if (typeof $gameMessage.setChoicePositionType === 'function') $gameMessage.setChoicePositionType(2);
+            if (typeof $gameMessage.setChoiceBackground === 'function') $gameMessage.setChoiceBackground(0);
+            $gameMessage.setChoiceCallback(function(choice) {
+                if (choice === 0) {
+                    self.evolve(pokemon, evo);
+                    if (typeof PMZ.Pokedex !== 'undefined' && PMZ.Pokedex.registerCaught) PMZ.Pokedex.registerCaught(evo.to);
+                    if (typeof $gameTemp !== 'undefined' && $gameTemp) $gameTemp._pmzPartyRefresh = true;
+                }
+                showNext();
+            });
+        }
+        showNext(); return true;
+    },
+
+    // Reevaluación cuando cambia día/noche (o el reloj cruza el periodo).
+    // No evoluciona por la hora sin reunir las demás condiciones (nivel,
+    // happiness, movimiento, género, lugar...). `checkAll` conserva la prioridad
+    // declarada en `PMZ/pokemon.json`; `isQueued` evita duplicados.
+    checkTimeEvolutions: function() {
+        var result = []; if (typeof $gamePMZ === 'undefined' || !$gamePMZ || this._mapEvolutionPromptOpen) return result;
+        var party = $gamePMZ.party ? ($gamePMZ.party() || []) : [];
+        for (var i = 0; i < party.length; i++) {
+            var p = party[i]; if (!p || !p.species) continue;
+            var base = PMZ.Data.pokemon(p.species); if (!base || !base.evolutions || base.evolutions.length === 0) continue;
+            var hasTimeCondition = false;
+            for (var j = 0; j < base.evolutions.length; j++) if (base.evolutions[j].time) { hasTimeCondition = true; break; }
+            if (!hasTimeCondition || this.isQueued(p)) continue;
+
+            // Si la escena ya tiene un prompt para este Pokémon, no duplicar.
+            if (typeof SceneManager !== 'undefined' && SceneManager._scene && SceneManager._scene._pendingEvolutions) {
+                var scenePending = SceneManager._scene._pendingEvolutions;
+                var sceneQueued = false;
+                for (var k = 0; k < scenePending.length; k++) if (scenePending[k] && scenePending[k].pokemon === p) { sceneQueued = true; break; }
+                if (sceneQueued) continue;
+            }
+
+            var evo = this.checkAll(p); if (!evo) continue;
+            var pending = { pokemon: p, evo: evo };
+            this.requestEvolution(p, evo); result.push(pending);
+        }
+        return result;
+    },
+
     // Run all checks when a pokemon levels up
     checkStats: function(p) {
         // Stat-based evolution mode: pokemon evolves when its stats
@@ -332,6 +493,13 @@ PMZ.Evolution = {
         for (var i = 0; i < base.evolutions.length; i++) {
             var evo = base.evolutions[i];
             if (evo.level) continue; // skip level-based evos in stat mode
+            // Condiciones no estadísticas también bloquean; en particular
+            // Forecast no interfiere, pero day/night no puede saltarse en
+            // stat evolution. Pokémon actual usa time=day/night.
+            if (evo.time && !this._checkTimeCondition(evo.time)) continue;
+            if (evo.move && !this._knowsMove(p, evo.move)) continue;
+            if (evo.location && !this._checkLocation(evo.location)) continue;
+            if (evo.gender && p.gender !== evo.gender) continue;
             var evoBase = PMZ.Data.pokemon(evo.to);
             if (!evoBase) continue;
             var allMet = true;
@@ -369,15 +537,22 @@ PMZ.Evolution = {
         return null;
     },
     _knowsMove: function(p, moveName) {
-        if (!p.moves) return false;
+        if (!p.moves || !moveName) return false;
+        var wanted = String(moveName).toLowerCase().replace(/[^a-z0-9]/g, '');
         for (var i = 0; i < p.moves.length; i++) {
-            if (p.moves[i].name === moveName) return true;
+            var known = p.moves[i]; if (!known) continue;
+            var knownKey = String(known.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            var knownName = String(known.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (knownKey === wanted || knownName === wanted) return true;
         }
         return false;
     },
     _checkTimeCondition: function(time) {
+        var condition = String(time || '').toLowerCase().trim();
+        if (condition === 'day') return PMZ.Time ? !PMZ.Time.isNight() : true;
+        if (condition === 'night') return PMZ.Time ? PMZ.Time.isNight() : true;
         var hour = PMZ.Time ? PMZ.Time.getHour() : 12;
-        var ranges = time.split('-');
+        var ranges = condition.split('-');
         if (ranges.length === 2) {
             var start = parseInt(ranges[0]);
             var end = parseInt(ranges[1]);
@@ -412,11 +587,23 @@ PMZ.Evolution = {
         p.types = base.types.slice();
         p.catchRate = base.catchRate || p.catchRate;
         p.id = base.id;
+        if (base.abilities && base.abilities.length > 0) {
+            p.ability = base.abilities.indexOf(p.ability) >= 0 ? p.ability : base.abilities[0];
+        }
         PMZ.Pokemon.calculateStats(p, base);
         p.maxHp = p.hp;
         p.currentHp = Math.min(p.currentHp, p.maxHp);
-        p.moves = [];
+        // La evolucion no borra los movimientos aprendidos. `assignMoves`
+        // solo puede anadir nuevos si queda espacio y no duplicar claves.
+        p.moves = p.moves || [];
         PMZ.Pokemon.assignMoves(p, base);
+        // Marca el equipo como "cambiado" para que cualquier lista de equipo
+        // abierta se repinte (icono, nombre, stats). Sin esto, una lista que
+        // ya estaba en pantalla puede seguir mostrando la especie anterior.
+        if (typeof $gameTemp !== 'undefined' && $gameTemp) $gameTemp._pmzPartyRefresh = true;
+        if (typeof $gameTemp !== 'undefined' && $gameTemp && $gameTemp._pmzPartyWindow) {
+            try { $gameTemp._pmzPartyWindow.refresh(); } catch (e) {}
+        }
         return p;
     }
 };
@@ -633,9 +820,9 @@ PMZ.Daycare = {
         var fatherAbilities = PMZ.Data.pokemon(father.species);
         if (motherAbilities && motherAbilities.abilities && motherAbilities.abilities.length > 0) {
             if (fatherAbilities && fatherAbilities.abilities && fatherAbilities.abilities.length > 0 && Math.random() < 0.2) {
-                egg.ability = fatherAbilities.abilities[0];
+                egg.ability = father.ability || fatherAbilities.abilities[0];
             } else {
-                egg.ability = motherAbilities.abilities[0];
+                egg.ability = mother.ability || motherAbilities.abilities[0];
             }
         }
         return egg;
@@ -704,7 +891,6 @@ PMZ.Encounter = {
             var rate = enc ? (enc.settings.stepRate || 15) : 15;
 
             if ($gamePMZ && PMZ.Party.count() > 0 && Math.random() * 100 < rate) {
-                console.log('[PMZ] Encounter rate passed, attempting rollWild...');
                 this.stepsSinceLast = 0;
                 return true;
             }
@@ -825,10 +1011,29 @@ PMZ.Pokedex = {
 
     isCaught: function(key) { return $gamePMZ && !!$gamePMZ.pokedexCaught()[key.toLowerCase()]; },
 
+    // Nombre legible del mapa donde esta el jugador AHORA MISMO. Usa el nombre
+    // interno del editor (MapInfos.json: "Pueblo Gruta", "Interiores"...) y cae
+    // al displayName del mapa o al nombre del archivo si no hay nada.
+    currentPlace: function() {
+        try {
+            var mapId = ($gameMap && $gameMap.mapId) ? $gameMap.mapId() : 0;
+            var infos = (typeof $dataMapInfos !== 'undefined') ? $dataMapInfos : null;
+            if (infos && infos[mapId] && infos[mapId].name) return infos[mapId].name;
+            if ($gameMap && $gameMap.displayName) {
+                var dn = $gameMap.displayName();
+                if (dn) return dn;
+            }
+            if (mapId > 0) return 'Mapa ' + mapId;
+        } catch (e) {}
+        return '';
+    },
+
     registerSeen: function(key) {
         if (!$gamePMZ) return;
         key = key.toLowerCase();
         $gamePMZ.pokedexSeen()[key] = true;
+        var place = this.currentPlace();
+        if (place) $gamePMZ.setSeenAt(key, place);
     },
 
     registerCaught: function(key) {
@@ -836,6 +1041,11 @@ PMZ.Pokedex = {
         key = key.toLowerCase();
         $gamePMZ.pokedexCaught()[key] = true;
         $gamePMZ.pokedexSeen()[key] = true;
+        var place = this.currentPlace();
+        if (place) {
+            $gamePMZ.setSeenAt(key, place);
+            $gamePMZ.setCaughtAt(key, place);
+        }
     },
 
     getDescription: function(key) {
@@ -907,5 +1117,112 @@ PMZ.Pokedex = {
 
     seen: function() { return $gamePMZ ? $gamePMZ.seenCount() : 0; },
 
-    caught: function() { return $gamePMZ ? $gamePMZ.caughtCount() : 0; }
+    caught: function() { return $gamePMZ ? $gamePMZ.caughtCount() : 0; },
+
+    // ====== Helpers de presentacion (pagina completa del dex) ======
+
+    // Nombre legible de una zona de encuentro (byType) -> "Pasto", "Cueva"...
+    zoneLabel: function(type) {
+        if (!type) return '';
+        var t = String(type).toLowerCase();
+        var map = {
+            'grass': 'Pasto', 'grass_early': 'Pasto', 'grass_mid': 'Pasto',
+            'grass_late': 'Pasto', 'grass_johto_early': 'Pasto', 'grass_johto_mid': 'Pasto',
+            'grass_johto_late': 'Pasto', 'grass_hoenn_early': 'Pasto', 'grass_hoenn_mid': 'Pasto',
+            'grass_hoenn_late': 'Pasto', 'grass_hoenn_safari': 'Pasto (Safari)',
+            'grass_sinnoh_early': 'Pasto', 'grass_sinnoh_mid': 'Pasto',
+            'grass_sinnoh_late': 'Pasto', 'grass_sinnoh_snow': 'Pasto (Nevada)',
+            'cave': 'Cueva', 'cave_basic': 'Cueva', 'cave_advanced': 'Cueva',
+            'cave_johto': 'Cueva', 'cave_hoenn': 'Cueva', 'cave_hoenn_water': 'Cueva',
+            'cave_sinnoh': 'Cueva', 'cave_sinnoh_water': 'Cueva',
+            'water_surf': 'Agua', 'water_johto_surf': 'Agua', 'water_hoenn_surf': 'Agua',
+            'water_sinnoh_surf': 'Agua',
+            'water_fish': 'Pesca', 'water_johto_fish': 'Pesca', 'water_hoenn_fish': 'Pesca',
+            'water_hoenn_fish_good': 'Pesca', 'water_hoenn_fish_super': 'Pesca',
+            'water_sinnoh_fish': 'Pesca',
+            'forest': 'Bosque', 'beach': 'Playa', 'mountain': 'Montana',
+            'safari_grass': 'Safari', 'safari_water': 'Safari'
+        };
+        return map[t] || PMZ.Utils.capitalize(t);
+    },
+
+    genderLabel: function(r) {
+        if (r == null) return 'Sin genero';
+        if (r === 0) return 'Solo hembra';
+        if (r === 100) return 'Solo macho';
+        return 'M ' + r + '%';
+    },
+
+    eggLabel: function(g) {
+        var map = {
+            'monster': 'Monstruo', 'water1': 'Agua 1', 'bug': 'Bicho', 'flying': 'Volador',
+            'field': 'Campo', 'fairy': 'Hada', 'grass': 'Planta', 'humanlike': 'Humanoide',
+            'water3': 'Agua 3', 'mineral': 'Mineral', 'water2': 'Agua 2', 'ditto': 'Ditto',
+            'dragon': 'Dragon', 'undiscovered': 'Sin descubrir'
+        };
+        if (map[g]) return map[g];
+        return PMZ.Utils.capitalize(g);
+    },
+
+    expLabel: function(rate) {
+        var map = {
+            'fast': 'Rapida', 'medium': 'Media', 'medium_slow': 'Media-Lenta', 'slow': 'Lenta',
+            'erratic': 'Erratica', 'fluctuating': 'Fluctuante'
+        };
+        if (rate && map[rate]) return map[rate];
+        return rate || '—';
+    },
+
+    evYieldText: function(ev) {
+        if (!ev) return '';
+        var names = {
+            'hp': 'PS', 'attack': 'Ataque', 'defense': 'Defensa',
+            'spAttack': 'At.Esp', 'spDefense': 'Def.Esp', 'speed': 'Velocidad'
+        };
+        var parts = [];
+        for (var k in ev) {
+            if (names[k]) parts.push(names[k] + ' +' + ev[k]);
+        }
+        return parts.join(', ');
+    },
+
+    // Metodo de evolucion legible a partir del objeto de evolucion del JSON.
+    evoSummary: function(evo) {
+        if (!evo) return '';
+        if (evo.level != null) return 'Nivel ' + evo.level;
+        if (evo.stone) { var st = PMZ.Data.item(evo.stone); return 'Piedra ' + (st && st.name ? st.name : evo.stone); }
+        if (evo.trade) return 'Intercambio';
+        if (evo.happiness != null) return 'Felicidad';
+        if (evo.item) { var it = PMZ.Data.item(evo.item); return 'Objeto (' + (it && it.name ? it.name : evo.item) + ')'; }
+        if (evo.move) { var mv = PMZ.Data.move(evo.move); return 'Conoce ' + (mv && mv.name ? mv.name : evo.move); }
+        if (evo.time) return 'De dia (' + evo.time + ')';
+        if (evo.region) return 'En ' + evo.region;
+        return '';
+    },
+
+    // Distribucion en texto: "· Ruta 2 — Pasto | Lv 2-4" (deduplicado, orden estable).
+    areaLines: function(key) {
+        var areas = this.getArea(key) || [];
+        var out = [];
+        for (var i = 0; i < areas.length; i++) {
+            var a = areas[i];
+            var zone = '';
+            var loc = a.map || '';
+            if (String(loc).indexOf('Tipo ') === 0) {
+                loc = this.zoneLabel(a.type);
+                zone = loc;
+            } else {
+                zone = this.zoneLabel(a.type);
+            }
+            var line = '\u00B7 ' + loc;
+            if (loc !== zone && zone) line += ' \u2014 ' + zone;
+            line += ' | Lv ' + (a.levels || '?');
+            out.push(line);
+        }
+        var seenMap = {}, res = [];
+        for (var j = 0; j < out.length; j++) {
+            if (!seenMap[out[j]]) { seenMap[out[j]] = 1; res.push(out[j]); }
+        }
+        return res;
+    }
 };

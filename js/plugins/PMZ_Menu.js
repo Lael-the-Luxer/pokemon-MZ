@@ -282,6 +282,53 @@
  * @type string
  * @default tackle
  *
+ * @command unlockAllMO
+ * @text Unlock All MOs
+ * @desc Concede todos los objetos MO, enseña las MO al equipo, sustituye slots si hace falta y concede las medallas necesarias.
+ *
+ * @command useMO
+ * @text Use MO
+ * @desc Usa una MO en el mapa (cut, fly, surf, strength, flash, rocksmash, waterfall, dive, whirlpool...).
+ * @arg move
+ * @text Move Key
+ * @desc Clave de la MO. Tambien acepta claves de objeto hm*.
+ * @type string
+ * @default cut
+ * @arg mapId
+ * @text Destination Map ID
+ * @desc Opcional para Fly/Dive. Si Fly no recibe destino, usa el Pokecenter registrado.
+ * @type number
+ * @min 0
+ * @default 0
+ * @arg x
+ * @text Destination X
+ * @type number
+ * @default 0
+ * @arg y
+ * @text Destination Y
+ * @type number
+ * @default 0
+ * @arg force
+ * @text Force
+ * @desc Ignora comprobaciones de movimiento/medalla (para testing).
+ * @type boolean
+ * @default false
+ *
+ * @command tradePokemon
+ * @text Trade Evolve Pokemon
+ * @desc Simula un intercambio real con un Pokemon del equipo. Lee trade/item/tradeItem; puedes indicar el objeto requerido.
+ * @arg partyIndex
+ * @text Party Index
+ * @desc Indice del Pokemon en el equipo (0-5)
+ * @type number
+ * @min 0
+ * @default 0
+ * @arg item
+ * @text Trade Item Key
+ * @desc Opcional: objeto requerido, p. ej. metalcoat, kingsrock, protector.
+ * @type string
+ * @default
+ *
  * @command giveTM
  * @text Give TM
  * @desc Da un TM/MO al jugador. Útil para entregarlos como recompensa.
@@ -378,47 +425,51 @@ Window_PMZ_PartyList.prototype.drawItem = function(index) {
     PMZ.Icons.drawIcon(this.contents, pkmn.id, ix, iy, iconW, iconW, (pkmn._formSuffix || pkmn._megaForm || ''), this.refresh.bind(this));
 
     var isFainted = PMZ.Pokemon.isFainted(pkmn);
-    var x = rect.x + 4 + iconW + 6;
-    var y = rect.y + 6;
+    var x = rect.x + 4 + iconW + 8;
+    var y = rect.y + 14;
+    var rightPad = 40; // hueco del distintivo de objeto
+    var textW = rect.width - iconW - 12 - rightPad;
 
-    // Name + Pokedex ID
+    // Linea 1: nombre a la izquierda, nivel a la derecha (mismo renglon).
+    // Antes el nivel iba en una segunda linea, mas abajo y pegado a la barra
+    // de PS, y las tres cosas se amontonaban.
     this.contents.fontSize = 20;
-    this.drawText('#' + String(pkmn.id).padStart(3, '0') + ' ' + pkmn.name, x, y, rect.width - iconW - 20, 'left');
+    this.drawText('#' + String(pkmn.id).padStart(3, '0') + ' ' + pkmn.name, x, y, textW - 46, 'left');
 
-    // Level + Status
     this.contents.fontSize = 16;
     var lvText = PMZ.Config.isStatEvolution() ? '???' : 'Nv' + pkmn.level;
+    this.changeTextColor(isFainted ? '#f85858' : '#f8d030');
+    this.drawText(lvText, x + textW - 90, y + 3, 60, 'right');
+    this.resetTextColor();
     if (isFainted) {
-        this.drawText(lvText, x, y + 22, 50, 'left');
         this.changeTextColor('#f85858');
-        this.drawText('FNT', x + 52, y + 22, 36, 'left');
+        this.contents.fontSize = 14;
+        this.drawText('FNT', x + textW - 30, y + 4, 30, 'right');
         this.resetTextColor();
     } else if (pkmn.status) {
-        this.drawText(lvText, x, y + 22, 50, 'left');
         this.changeTextColor('#f8a030');
-        this.drawText(String(pkmn.status).toUpperCase(), x + 52, y + 22, 60, 'left');
-        this.resetTextColor();
-    } else {
-        this.changeTextColor('#f8d030');
-        this.drawText(lvText, x, y + 22, 60, 'left');
+        this.contents.fontSize = 14;
+        this.drawText(String(pkmn.status).toUpperCase(), x + textW - 34, y + 4, 34, 'right');
         this.resetTextColor();
     }
 
-    // HP Bar
+    // Linea 2: barra de PS con etiqueta y valor, sin solaparse con nada.
     var barX = x;
-    var barY = y + 42;
-    var barW = Math.min(180, rect.width - iconW - 30);
-    var barH = 10;
+    var barY = y + 34;
+    var barW = textW - 6;
+    var barH = 12;
     var hpRatio = pkmn.maxHp > 0 ? pkmn.currentHp / pkmn.maxHp : 0;
 
-    this.contents.fillRect(barX, barY, barW, barH, '#202020');
-    var hpColor = hpRatio > 0.5 ? '#48c848' : (hpRatio > 0.25 ? '#f8d030' : '#f85858');
-    this.contents.fillRect(barX + 1, barY + 1, Math.max(0, Math.floor((barW - 2) * hpRatio)), barH - 2, hpColor);
-
-    var hpText = pkmn.currentHp + '/' + pkmn.maxHp;
     this.contents.fontSize = 14;
-    this.drawText('HP', barX + 2, barY + barH + 1, 18, 'left');
-    this.drawText(hpText, barX + barW - 70, barY + barH + 1, 68, 'right');
+    this.changeTextColor('#c8c8c8');
+    this.drawText('PS', barX, barY, 22, 'left');
+    this.resetTextColor();
+    var barX2 = barX + 26;
+    var barW2 = barW - 26 - 62;
+    this.contents.fillRect(barX2, barY, barW2, barH, '#202020');
+    var hpColor = hpRatio > 0.5 ? '#48c848' : (hpRatio > 0.25 ? '#f8d030' : '#f85858');
+    this.contents.fillRect(barX2 + 1, barY + 1, Math.max(0, Math.floor((barW2 - 2) * hpRatio)), barH - 2, hpColor);
+    this.drawText(pkmn.currentHp + '/' + pkmn.maxHp, barX + barW - 60, barY, 60, 'right');
 
     // Held item indicator
     var held = PMZ.HoldItems.heldItems(pkmn);
@@ -533,10 +584,10 @@ Window_PMZ_Summary_Stats.prototype.refresh = function() {
     this.contents.fillRect(hpBarX + 1, y + 93, Math.max(0, Math.floor((barW - 2) * Math.max(0, hpRatio))), 6, hpCol);
 
     // Line 6: EXP bar
-    var base = PMZ.Data.pokemon(p.species);
-    var expRate = base ? (base.expRate || 'medium') : 'medium';
-    var expAtLevel = PMZ.Pokemon.calcExp(p.level, expRate);
-    var expGained = Math.max(0, p.exp - expAtLevel);
+    // `exp` es el progreso dentro del nivel actual, no el total acumulado:
+    // al restarle calcExp(level) salia un valor negativo y la barra se
+    // quedaba siempre vacia.
+    var expGained = Math.max(0, Math.min(p.exp || 0, p.expToNext || 0));
     this.drawText('EXP:' + expGained + '/' + p.expToNext, x, y + 106, 86, 'left');
     var expRatio = p.expToNext > 0 ? Math.min(1, expGained / p.expToNext) : 0;
     this.contents.fillRect(hpBarX, y + 108, barW, 6, '#202020');
@@ -890,6 +941,15 @@ Scene_PMZ_Party.prototype.createPartyWindow = function() {
     this._partyWindow.setHandler('ok', this.onPartyOk.bind(this));
     this._partyWindow.setHandler('cancel', this.onPartyCancel.bind(this));
     this.addWindow(this._partyWindow);
+    // Se registra para que una evolucion/u otro cambio pueda repintarla aunque
+    // la escena siga viva (PMZ.Evolution.evolve la usa).
+    $gameTemp._pmzPartyWindow = this._partyWindow;
+    // Si algo cambio el equipo mientras esta escena no estaba en pantalla, se
+    // repinta al abrir en lugar de mostrar datos viejos.
+    if ($gameTemp._pmzPartyRefresh) {
+        this._partyWindow.refresh();
+        $gameTemp._pmzPartyRefresh = false;
+    }
 };
 
 Scene_PMZ_Party.prototype.createInfoWindow = function() {
@@ -984,6 +1044,16 @@ Scene_PMZ_Party.prototype.updateInfoWindows = function() {
     this._partySprite.setPokemon(pkmn);
 };
 
+// Rechaza una accion (sonido de error) pero DEJA el menu usable.
+// Imprescindible: processOk ya desactiva la ventana de comandos antes de llamar
+// al handler, asi que un simple "playBuzzer(); return;" dejaba el menu sin
+// ninguna ventana activa => juego congelado, sin error y sin salida.
+Scene_PMZ_Party.prototype._bounce = function() {
+    SoundManager.playBuzzer();
+    if (this._partyWindow && this._partyWindow.visible) this._partyWindow.activate();
+    else if (this._commandWindow) this._commandWindow.activate();
+};
+
 Scene_PMZ_Party.prototype.onSummary = function() {
     var idx = this._partyWindow.index();
     var pkmn = $gamePMZ.party()[idx] || null;
@@ -992,7 +1062,7 @@ Scene_PMZ_Party.prototype.onSummary = function() {
         PMZ.Menu._summaryIndex = idx;
         SceneManager.push(Scene_PMZ_Summary);
     } else {
-        SoundManager.playBuzzer();
+        this._bounce();
     }
 };
 
@@ -1543,7 +1613,6 @@ Scene_PMZ_Shop.prototype.create = function() {
 
     // Item list (60 to H-120) - 504px tall, fits ~11 items at 44px
     this._itemList = this.buildBuyList();
-    console.log('[PMZ Shop] items in list:', this._itemList.length);
     this._listWindow = new Window_PMZ_ItemList(0, 60, W, H - 120);
     this._listWindow._shopMode = 'buy';
     this._listWindow.setItems(this._itemList);
@@ -1557,7 +1626,6 @@ Scene_PMZ_Shop.prototype.create = function() {
 
     // Commands - full screen, hidden when in list mode
     this._cmdWindow = new Window_Command(12, 60, ['Comprar', 'Vender', 'Salir'], 200, 3 * 44 + 24);
-    console.log('[PMZ Shop] cmd commands:', this._cmdWindow._list.length, this._cmdWindow._list.map(function(c){return c.symbol;}));
     this._cmdWindow.setHandler('Comprar', this.onBuy.bind(this));
     this._cmdWindow.setHandler('Vender', this.onSell.bind(this));
     this._cmdWindow.setHandler('Salir', this.popScene.bind(this));
@@ -1570,16 +1638,21 @@ Scene_PMZ_Shop.prototype.create = function() {
 Scene_PMZ_Shop.prototype.drawHeader = function() {
     var w = this._helpWindow;
     w.contents.clear();
+    // Coordenadas locales al contenido (el contenido ya tiene el padding
+    // aplicado: con ventana de 60px y padding 12 el area util es de 36px).
+    var cw = w.contents.width;
+    var ch = w.contents.height;
     // Title with gold color
     w.changeTextColor('#ffd700');
-    w.drawText('TIENDA POKEMON', 10, 8, 300, 'left');
+    w.drawText('TIENDA POKEMON', 10, 0, cw - 160, 'left');
     w.resetTextColor();
     // Money display
-    w.drawText('$' + PMZ.Money.get(), Graphics.boxWidth - 140, 8, 130, 'right');
-    // Separator line at bottom
+    w.drawText('$' + PMZ.Money.get(), cw - 140, 0, 130, 'right');
+    // Separator line, dentro del area util
+    var sepY = Math.max(0, ch - 2);
     w.contents.paintOpacity = 80;
-    for (var x = 0; x < Graphics.boxWidth; x += 4) {
-        w.contents.fillRect(x, 56, 2, 2, '#ffffff');
+    for (var x = 0; x < cw; x += 4) {
+        w.contents.fillRect(x, sepY, 2, 2, '#ffffff');
     }
     w.contents.paintOpacity = 255;
 };
@@ -1688,6 +1761,9 @@ Scene_PMZ_Shop.prototype.onItemOk = function() {
             this._msgText = 'No tienes suficiente dinero!';
             this._msgColor = '#ff6666';
         }
+        // Refrescar la fila: stock restante y color (asequible/agotado) cambian
+        // tras comprar; sin esto la lista se queda con los valores viejos.
+        this._listWindow.refresh();
         this._listWindow.activate();
     } else {
         var sellPrice = Math.floor((data.price || 0) / 2);
@@ -2073,24 +2149,84 @@ Scene_PMZ_Party.prototype.getUsableItems = function() {
     return usable;
 };
 
+// Que el menu NUNCA se quede sin ventana activa. Sin esto, cualquier handler
+// que termine sin activar una ventana (un "return" temprano, un rejection) deja
+// el juego congelado: la ventana de comandos ya se desactiva en processOk antes
+// de llamar al handler.
+Scene_PMZ_Party.prototype._ensureAnyWindowActive = function() {
+    var layer = this._windowLayer;
+    if (!layer) return false;
+    var found = false;
+    for (var i = 0; i < layer.children.length; i++) {
+        var c = layer.children[i];
+        if (c && c.visible !== false && c.active) found = true;
+    }
+    if (found) return true;
+    if (this._partyWindow) { this._partyWindow.activate(); return true; }
+    if (this._commandWindow) { this._commandWindow.activate(); return true; }
+    return false;
+};
+
+// ============================================================================
+// Red de seguridad del menu de equipo
+// ----------------------------------------------------------------------------
+// Un throw dentro de un handler de boton dejaba el menu MUERTO: la ventana de
+// comandos se desactiva sola al pulsar OK (processOk la desactiva antes de
+// llamar al handler), asi que si el handler revienta no queda ninguna ventana
+// activa y el juego se queda trabado sin recuperacion. Estos envoltorios
+// ensurean que siempre vuelva a quedar una ventana utilizable y que el error
+// se vea en vez de congelar.
+// ============================================================================
+Scene_PMZ_Party.prototype._guardButton = function(name, fn) {
+    var self = this;
+    return function() {
+        var r;
+        try {
+            r = fn.apply(self, arguments);
+        } catch (e) {
+            if (window.console) console.error('[PMZ.Party] ' + name + ':', e);
+            try { if (self._unequipWindow) { self._unequipWindow.hide(); self._unequipWindow.deactivate(); } } catch (e2) {}
+            try { if (self._equipWindow) { self._equipWindow.hide(); self._equipWindow.deactivate(); } } catch (e2) {}
+            try { if (self._itemWindow) { self._itemWindow.hide(); self._itemWindow.deactivate(); } } catch (e2) {}
+            try { self.refreshHeader('Ha ocurrido un error. Revisa la consola (F12).'); } catch (e2) {}
+            self._ensureAnyWindowActive();
+            return;
+        }
+        // Aunque no hayahabido error, si no queda ninguna ventana activa el
+        // juego queda congelado: se recupera igualmente.
+        self._ensureAnyWindowActive();
+        return r;
+    };
+};
+
+
 // Override to include item window
 var _Scene_PMZ_Party_create = Scene_PMZ_Party.prototype.create;
 Scene_PMZ_Party.prototype.create = function() {
     _Scene_PMZ_Party_create.call(this);
     this.createItemWindow();
     this.createEquipWindows();
+    // Todos los botones de la ventana de comandos pasan por la red de
+    // seguridad: si uno falla, el menu sigue siendo usable. Sin esto, un throw
+    // dejaba el menu sin ninguna ventana activa y el juego congelado.
+    this._commandWindow.setHandler('Resumen', this._guardButton('Resumen', this.onSummary));
+    this._commandWindow.setHandler('Mover', this._guardButton('Mover', this.onMove));
+    this._commandWindow.setHandler('Objeto', this._guardButton('Objeto', this.onItem));
+    this._commandWindow.setHandler('Equipar', this._guardButton('Equipar', this.onEquip));
+    this._commandWindow.setHandler('Salir', this._guardButton('Salir', this.onCancel));
+    this._commandWindow.setHandler('cancel', this._guardButton('Cancelar', this.onCancel));
 };
 
 Scene_PMZ_Party.prototype.createEquipWindows = function() {
     this._equipWindow = new Window_PMZ_ItemList(0, 60, Graphics.boxWidth, Graphics.boxHeight - 60);
-    this._equipWindow.setHandler('ok', this.onEquipOk.bind(this));
-    this._equipWindow.setHandler('cancel', this.onEquipCancel.bind(this));
+    this._equipWindow.setHandler('ok', this._guardButton('Equipar OK', this.onEquipOk));
+    this._equipWindow.setHandler('cancel', this._guardButton('Equipar Cancelar', this.onEquipCancel));
     this._equipWindow.hide();
     this.addWindow(this._equipWindow);
 
     this._unequipWindow = new Window_PMZ_ItemList(0, 60, Graphics.boxWidth, Graphics.boxHeight - 60);
-    this._unequipWindow.setHandler('ok', this.onUnequipOk.bind(this));
-    this._unequipWindow.setHandler('cancel', this.onUnequipCancel.bind(this));
+    this._unequipWindow.setHandler('ok', this._guardButton('Quitar OK', this.onUnequipOk));
+    this._unequipWindow.setHandler('cancel', this._guardButton('Quitar Cancelar', this.onUnequipCancel));
     this._unequipWindow.hide();
     this.addWindow(this._unequipWindow);
 };
@@ -2110,7 +2246,7 @@ Scene_PMZ_Party.prototype.onItemOk = function() {
     if (!item) return;
     var pkmn = this._selectedPkmn;
     if (!pkmn || pkmn.isEgg) {
-        SoundManager.playBuzzer();
+        this._bounce();
         return;
     }
     var data = PMZ.Data.item(item.key);
@@ -2139,7 +2275,7 @@ Scene_PMZ_Party.prototype.onItemCancel = function() {
 // ============================================================================
 Scene_PMZ_Party.prototype.onEquip = function() {
     var pkmn = this._selectedPkmn;
-    if (!pkmn || pkmn.isEgg) { SoundManager.playBuzzer(); return; }
+    if (!pkmn || pkmn.isEgg) { this._bounce(); return; }
 
     // Show unequip if Pokemon has equipped items
     var equipped = PMZ.HoldItems.heldItems(pkmn);
@@ -2162,7 +2298,8 @@ Scene_PMZ_Party.prototype.onEquip = function() {
 
     if (holdItems.length === 0) {
         this.refreshHeader('No tienes objetos equipables.', pkmn);
-        SoundManager.playBuzzer();
+        // Sin esto el menu se quedaba sin ninguna ventana activa (congelado).
+        this._bounce();
         return;
     }
 
@@ -2265,7 +2402,7 @@ Scene_PMZ_Party.prototype.update = function() {
 };
 
 // ============================================================================
-// Scene_PMZ_Pokedex - Pokedex Scene
+// Scene_PMZ_Pokedex - Pokedex Scene (lista + pagina completa estilo juegos)
 // ============================================================================
 function Scene_PMZ_Pokedex() {
     this.initialize.apply(this, arguments);
@@ -2277,25 +2414,75 @@ Scene_PMZ_Pokedex.prototype.constructor = Scene_PMZ_Pokedex;
 Scene_PMZ_Pokedex.prototype.initialize = function() {
     Scene_MenuBase.prototype.initialize.call(this);
     this._selectedIndex = 0;
+    this._pageMode = false;
+    this._scroll = 0;
+    this._contentH = 0;
+    this._pageInnerH = 0;
 };
 
 Scene_PMZ_Pokedex.prototype.create = function() {
     Scene_MenuBase.prototype.create.call(this);
-    this._speciesList = PMZ.Pokedex.allSpecies();
+    this._pendingData = !PMZ.Data._cache.pokemon || !PMZ.Data._loaded;
+    this._rebuildSpeciesLists();
     this.createHeader();
     this.createListWindow();
-    this.createDetailWindow();
+    this.createPageWindow();
+    this.createFooter();
+    this._listWindow.activate();
+    this._warmIcons();
+    this.updateDetail();
+    this.refreshFooter();
+};
+
+Scene_PMZ_Pokedex.prototype._warmIcons = function() {
+    var list = this._speciesList;
+    if (!list || !list.length) return;
+    var idx = this._selectedIndex == null ? 0 : this._selectedIndex;
+    for (var d = -8; d <= 8; d++) {
+        var i = idx + d;
+        if (i < 0) continue;
+        if (i >= list.length) break;
+        var b = PMZ.Data.pokemon(list[i]);
+        if (b && b.id != null) PMZ.Icons.getBitmap(b.id);
+    }
+};
+
+Scene_PMZ_Pokedex.prototype._onPageIconReady = function(key) {
+    if (this._speciesList && this._speciesList[this._selectedIndex] === key) {
+        this.updateDetail();
+    }
+};
+
+Scene_PMZ_Pokedex.prototype._rebuildSpeciesLists = function() {
+    this._speciesList = PMZ.Pokedex.allSpecies();
+    this._preEvolutions = {};
+    var cache = PMZ.Data._cache.pokemon || {};
+    var self = this;
+    for (var sk in cache) {
+        var sb = cache[sk];
+        if (sb && sb.evolutions) {
+            for (var si = 0; si < sb.evolutions.length; si++) {
+                var to = sb.evolutions[si].to || sb.evolutions[si].species;
+                if (!to) continue;
+                var arr = self._preEvolutions[to] || (self._preEvolutions[to] = []);
+                arr.push(sk);
+            }
+        }
+    }
 };
 
 Scene_PMZ_Pokedex.prototype.createHeader = function() {
     this._header = new Window_Base(0, 0, Graphics.boxWidth, 50);
     this._header.drawText('POKEDEX', 10, 14, 200, 'left');
-    this._header.drawText(PMZ.Pokedex.caught() + '/' + this._speciesList.length + ' capturados', Graphics.boxWidth - 220, 14, 200, 'right');
+    this._header.drawText(
+        PMZ.Pokedex.seen() + ' vistos \u00B7 ' + PMZ.Pokedex.caught() + ' capturados \u00B7 ' + this._speciesList.length + ' total',
+        Graphics.boxWidth - 330, 14, 310, 'right');
     this.addWindow(this._header);
 };
 
 Scene_PMZ_Pokedex.prototype.createListWindow = function() {
     var w = Graphics.boxWidth;
+    var listW = Math.floor(w * 0.36);
     var scene = this;
     function PokedexList() { this.initialize.apply(this, arguments); }
     PokedexList.prototype = Object.create(Window_Selectable.prototype);
@@ -2304,8 +2491,8 @@ Scene_PMZ_Pokedex.prototype.createListWindow = function() {
         Window_Selectable.prototype.initialize.call(this, x, y, w2, h2);
         this._speciesList = scene._speciesList;
     };
-    // Override processOk to NOT deactivate the window — we want the list
-    // to stay active for continuous selection/preview after pressing OK.
+    // Override processOk to NOT deactivate the window — the page is drawn live
+    // and OK switches to page mode; the window stays active for navigation.
     PokedexList.prototype.processOk = function() {
         if (this.isCurrentItemEnabled()) {
             this.playOkSound();
@@ -2317,8 +2504,20 @@ Scene_PMZ_Pokedex.prototype.createListWindow = function() {
     };
     PokedexList.prototype.maxItems = function() { return this._speciesList ? this._speciesList.length : 0; };
     PokedexList.prototype.maxCols = function() { return 1; };
-    PokedexList.prototype.itemHeight = function() { return 36; };
+    PokedexList.prototype.colSpacing = function() { return 6; };
+    PokedexList.prototype.itemHeight = function() { return 32; };
     PokedexList.prototype.drawItem = function(index) {
+        try {
+            this._drawPokedexItem(index);
+        } catch (e) {
+            if (!window._pmzDexErr) window._pmzDexErr = {};
+            if (!window._pmzDexErr[index]) {
+                window._pmzDexErr[index] = 1;
+                if (window.console) console.warn('[PMZ.Dex] drawItem error idx', index, e);
+            }
+        }
+    };
+    PokedexList.prototype._drawPokedexItem = function(index) {
         var rect = this.itemRect(index);
         var key = this._speciesList[index];
         var base = PMZ.Data.pokemon(key);
@@ -2326,37 +2525,49 @@ Scene_PMZ_Pokedex.prototype.createListWindow = function() {
         var seen = PMZ.Pokedex.isSeen(key);
         var caught = PMZ.Pokedex.isCaught(key);
 
-        // Icon (28x28) on the left
-        var iconSize = 28;
+        var rowMid = rect.y + rect.height / 2 - 11;
+
         if (seen) {
-            PMZ.Icons.drawIcon(this.contents, base.id, rect.x + 4, rect.y + 4, iconSize, iconSize, '', this.refresh.bind(this));
+            var iconBmp = PMZ.Icons.getBitmap(base.id);
+            if (iconBmp.isError()) {
+                this.changeTextColor('#606060');
+                this.contents.fontSize = 18;
+                this.drawText('?', rect.x + 4, rowMid, 20, 'center');
+                this.resetTextColor();
+                this.contents.fontSize = 28;
+            } else {
+                PMZ.Icons.drawIcon(this.contents, base.id, rect.x + 3, rect.y + (rect.height - 22) / 2, 22, 22, '', this.redrawItem.bind(this, index));
+            }
         } else {
-            // Draw ??? placeholder
             this.changeTextColor('#606060');
-            this.drawText('?', rect.x + 8, rect.y + 8, iconSize, 'center');
+            this.contents.fontSize = 18;
+            this.drawText('?', rect.x + 4, rowMid, 20, 'center');
             this.resetTextColor();
+            this.contents.fontSize = 28;
         }
 
-        // Caught/seen marker
         var marker, markerColor;
-        if (caught) { marker = '★'; markerColor = '#FFD700'; }
-        else if (seen) { marker = '●'; markerColor = '#80C0FF'; }
-        else { marker = '○'; markerColor = '#606060'; }
+        if (caught) { marker = '\u2605'; markerColor = '#FFD700'; }
+        else if (seen) { marker = '\u25CF'; markerColor = '#80C0FF'; }
+        else { marker = '\u25CB'; markerColor = '#505050'; }
         this.changeTextColor(markerColor);
-        this.drawText(marker, rect.x + 36, rect.y + 6, 18, 'center');
+        this.contents.fontSize = 15;
+        this.drawText(marker, rect.x + 28, rowMid + 2, 14, 'center');
         this.resetTextColor();
+        this.contents.fontSize = 28;
 
-        // ID + name
-        var textColor = seen ? '#ffffff' : '#808080';
+        var textColor = seen ? '#ffffff' : '#707070';
         var id = String(base.id || 0).padStart(3, '0');
         var name = seen ? base.name : '???';
         this.changeTextColor(textColor);
-        this.drawText(id, rect.x + 56, rect.y + 8, 36, 'left');
-        this.drawText(name, rect.x + 96, rect.y + 8, rect.width - 100, 'left');
+        this.contents.fontSize = 13;
+        this.drawText(id, rect.x + 44, rowMid, 32, 'right');
+        this.drawText(name, rect.x + 80, rowMid, rect.width - 88, 'left');
         this.resetTextColor();
+        this.contents.fontSize = 28;
     };
 
-    this._listWindow = new (PokedexList)(0, 50, Math.floor(w * 0.45), Graphics.boxHeight - 100);
+    this._listWindow = new (PokedexList)(0, 50, listW, Graphics.boxHeight - 50 - 28);
     this._listWindow.setHandler('ok', this.onSelect.bind(this));
     this._listWindow.setHandler('cancel', this.popScene.bind(this));
     var listWin = this._listWindow;
@@ -2365,69 +2576,342 @@ Scene_PMZ_Pokedex.prototype.createListWindow = function() {
     listWin.update = function() {
         var prevIndex = this.index();
         listWin._update.call(this);
-        if (this.index() !== prevIndex) sceneRef.updateDetail();
+        if (!sceneRef._pageMode && this.index() !== prevIndex) {
+            sceneRef._selectedIndex = this.index();
+            sceneRef._warmIcons();
+            sceneRef.updateDetail();
+        }
     };
-    this._listWindow.activate();
     this.addWindow(this._listWindow);
+    if (this._speciesList && this._speciesList.length > 0) {
+        this._listWindow.select(0);
+    }
+    this._listWindow.refresh();
 };
 
-Scene_PMZ_Pokedex.prototype.createDetailWindow = function() {
+Scene_PMZ_Pokedex.prototype.createPageWindow = function() {
     var w = Graphics.boxWidth;
-    var x = Math.floor(w * 0.45);
-    this._detailWindow = new Window_Base(x, 50, w - x, Graphics.boxHeight - 100);
-    this.addWindow(this._detailWindow);
-    this.updateDetail();
+    var x = Math.floor(w * 0.36);
+    this._pageWindow = new Window_Base(x, 50, w - x, Graphics.boxHeight - 50 - 28);
+    this.addWindow(this._pageWindow);
+};
+
+Scene_PMZ_Pokedex.prototype.createFooter = function() {
+    this._footer = new Window_Base(0, Graphics.boxHeight - 28, Graphics.boxWidth, 28);
+    this.addWindow(this._footer);
+};
+
+Scene_PMZ_Pokedex.prototype.refreshFooter = function() {
+    if (!this._footer) return;
+    this._footer.contents.clear();
+    this._footer.contents.fontSize = 18;
+    var txt = this._pageMode
+        ? '\u25C0\u25B6 especie \u00B7 \u25B2\u25BC desplazar \u00B7 RE PAG salto \u00B7 ESC volver a la lista'
+        : '\u25B2\u25BC\u25C0\u25B6 mover \u00B7 RE PAG salto \u00B7 OK ficha \u00B7 ESC salir';
+    this._footer.drawText(txt, 10, 4, this._footer.width - 20, 'left');
+    this._footer.contents.fontSize = 28;
 };
 
 Scene_PMZ_Pokedex.prototype.onSelect = function() {
     this._selectedIndex = this._listWindow.index();
+    this._pageMode = true;
+    this._scroll = 0;
+    this.refreshFooter();
+    this._listWindow.deactivate();
+};
+
+Scene_PMZ_Pokedex.prototype.update = function() {
+    if (this._pendingData && PMZ.Data._cache.pokemon && PMZ.Data._loaded) {
+        this._pendingData = false;
+        this._rebuildSpeciesLists();
+        if (this._speciesList && this._speciesList.length > 0) this._listWindow.select(0);
+        this._listWindow.refresh();
+        this.updateDetail();
+    }
+    if (this._pageMode) this.updatePageInput();
+    Scene_MenuBase.prototype.update.call(this);
+};
+
+Scene_PMZ_Pokedex.prototype.updatePageInput = function() {
+    if (!this._pageMode) return;
+    if (Input.isTriggered('cancel')) {
+        this._pageMode = false;
+        this._scroll = 0;
+        this.refreshFooter();
+        this._listWindow.activate();
+        Input.clear();
+        return;
+    }
+    if (Input.isTriggered('left')) { this._stepSpecies(-1); return; }
+    if (Input.isTriggered('right')) { this._stepSpecies(1); return; }
+    if (Input.isTriggered('up')) {
+        this._scroll = Math.max(0, this._scroll - 18);
+        this.updateDetail();
+        return;
+    }
+    if (Input.isTriggered('down')) {
+        var mx = this._contentH - this._pageInnerH;
+        if (mx < 0) mx = 0;
+        this._scroll = Math.min(mx, this._scroll + 18);
+        this.updateDetail();
+        return;
+    }
+    if (Input.isTriggered('pageup')) { this._stepSpecies(-10); return; }
+    if (Input.isTriggered('pagedown')) { this._stepSpecies(10); return; }
+};
+
+Scene_PMZ_Pokedex.prototype._stepSpecies = function(delta) {
+    var ni = this._selectedIndex + delta;
+    if (ni < 0) ni = 0;
+    if (ni > this._speciesList.length - 1) ni = this._speciesList.length - 1;
+    this._selectedIndex = ni;
+    this._scroll = 0;
+    this._listWindow.select(ni);
+    this._warmIcons();
     this.updateDetail();
 };
 
 Scene_PMZ_Pokedex.prototype.updateDetail = function() {
-    this._detailWindow.contents.clear();
+    try {
+        this._paintDetail();
+    } catch (e) {
+        if (!window._pmzDexErr) window._pmzDexErr = {};
+        if (!window._pmzDexErr['page']) {
+            window._pmzDexErr['page'] = 1;
+            if (window.console) console.warn('[PMZ.Dex] updateDetail error', e);
+        }
+    }
+};
+
+Scene_PMZ_Pokedex.prototype._paintDetail = function() {
+    var win = this._pageWindow;
+    if (!win) return;
+    win.contents.clear();
     var key = this._speciesList[this._selectedIndex];
     if (!key) return;
     var base = PMZ.Data.pokemon(key);
     if (!base) return;
     var seen = PMZ.Pokedex.isSeen(key);
     var caught = PMZ.Pokedex.isCaught(key);
-    var x = 10, y = 10;
-    
+
+    this._pageInnerH = win.contents.height;
+    this._py = 12;
+    var W = win.contents.width;
+    var x = 14;
+
     if (!seen) {
-        this._detailWindow.changeTextColor('#606060');
-        this._detailWindow.drawText('???', x, y, 200, 'left');
-        this._detailWindow.drawText('No visto', x, y + 40, 200, 'left');
-        this._detailWindow.resetTextColor();
+        this._drawText('???', x, this._py, W - x * 2, 'center', { size: 46, color: '#606060' });
+        this._py += 80;
+        this._drawText('Aun no has visto este Pokemon.', x, this._py, W - x * 2, 'center', { color: '#a0a0a0' });
+        this._py += 30;
+        this._contentH = this._py;
         return;
     }
-    
-    // Icon (64x64) on the top-left of detail
-    PMZ.Icons.drawIcon(this._detailWindow.contents, base.id, x, y, 64, 64, '', this.updateDetail.bind(this));
 
-    // ID + name
-    this._detailWindow.drawText('#' + String(base.id || 0).padStart(3, '0') + ' ' + base.name, x + 72, y + 6, 250, 'left');
-
-    // Caught/seen status
-    if (caught) {
-        this._detailWindow.changeTextColor('#FFD700');
-        this._detailWindow.drawText('★ Capturado', x + 72, y + 26, 200, 'left');
+    // ---- Fila superior: panel del sprite + info al lado
+    var panel = 150;
+    var py = this._py;
+    this._fillRect(x, py, panel, panel, 'rgba(0,0,0,0.45)');
+    this._fillRect(x, py, panel, 2, '#9b9b9b');
+    this._fillRect(x, py + panel - 2, panel, 2, '#9b9b9b');
+    this._fillRect(x, py, 2, panel, '#9b9b9b');
+    this._fillRect(x + panel - 2, py, 2, panel, '#9b9b9b');
+    var bigIconBmp = PMZ.Icons.getBitmap(base.id);
+    if (bigIconBmp.isError()) {
+        this._drawText('?', x, py + panel / 2 - 28, panel, 'center', { size: 44, color: '#606060' });
     } else {
-        this._detailWindow.changeTextColor('#80C0FF');
-        this._detailWindow.drawText('● Visto', x + 72, y + 26, 200, 'left');
+        this._drawText('\u00B7\u00B7\u00B7', x, py + panel / 2 - 18, panel, 'center', { size: 30, color: '#5a5a5a' });
+        this._drawIcon(base.id, x + (panel - 116) / 2, py + (panel - 116) / 2, 116, 116, this._onPageIconReady.bind(this, key));
     }
-    this._detailWindow.resetTextColor();
+    this._drawText('No.' + String(base.id || 0).padStart(3, '0'), x, py + panel + 6, panel, 'center', { size: 15, color: '#a8a8a8' });
 
-    // Types
+    var ix = x + panel + 16;
+    var iw = W - ix - x;
+    this._drawText(base.name || '???', ix, py, iw, 'left', { size: 26, color: '#ffffff' });
+    this._drawText(caught ? '\u2605 Capturado' : '\u25CF Visto', ix, py + 34, iw, 'left',
+        { size: 18, color: caught ? '#FFD700' : '#80C0FF' });
     if (base.types) {
-        for (var i = 0; i < base.types.length; i++) {
-            PMZ.Utils.drawTypeBadge(this._detailWindow.contents, base.types[i], x + 72 + i * 90, y + 44, 85, 22);
+        for (var ti = 0; ti < base.types.length; ti++) {
+            this._drawTypeBadge(key, base.types[ti], ix + ti * 96, py + 60, 90, 24);
         }
     }
+    this._py = py + panel + 32;
 
-    // Description
-    var desc = PMZ.Pokedex.getDescription(key);
-    this._detailWindow.drawText(desc, x, y + 76, this._detailWindow.width - 20, 'left');
+    // ---- Stats base
+    this._sectionTitle('Stats base');
+    var labels = ['PS', 'Ataque', 'Defensa', 'At. Esp', 'Def. Esp', 'Velocidad'];
+    var skeys = ['hp', 'attack', 'defense', 'spAttack', 'spDefense', 'speed'];
+    var barX = x + 96, barW = 150;
+    for (var si = 0; si < labels.length; si++) {
+        var val = base.baseStats ? (base.baseStats[skeys[si]] || 0) : 0;
+        var maxSc = skeys[si] === 'hp' ? 255 : 180;
+        var ratio = Math.min(1, val / maxSc);
+        this._drawText(labels[si], x, this._py + 1, 90, 'left', { size: 17, color: '#d8d8d8' });
+        this._fillRect(barX, this._py + 3, barW, 12, 'rgba(255,255,255,0.12)');
+        this._fillRect(barX, this._py + 3, Math.max(3, Math.floor(barW * ratio)), 12,
+            ratio > 0.8 ? '#50c878' : (ratio > 0.45 ? '#e0b050' : '#e05050'));
+        this._drawText(String(val), barX + barW + 10, this._py + 1, 30, 'right', { size: 17, color: '#ffffff' });
+        this._py += 25;
+    }
+    this._py += 5;
+
+    // ---- Habilidades
+    this._sectionTitle('Habilidades');
+    var abil = base.abilities;
+    if (typeof abil === 'string') abil = [abil];
+    if (!Array.isArray(abil)) abil = [];
+    if (abil.length) {
+        for (var ai2 = 0; ai2 < abil.length; ai2++) {
+            var ad = PMZ.Data.ability(abil[ai2]);
+            this._drawText('\u00B7 ' + (ad && ad.name ? ad.name : abil[ai2]), x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#e8e8e8' });
+            this._py += 24;
+        }
+    } else {
+        this._drawText('\u2014', x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#808080' });
+        this._py += 24;
+    }
+    this._py += 5;
+
+    // ---- Cadena evolutiva
+    this._sectionTitle('Evolucion');
+    var prevs = this._preEvolutions[key] || [];
+    var evos = base.evolutions || [];
+    if (!prevs.length && !evos.length) {
+        this._drawText('No evoluciona.', x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#808080' });
+        this._py += 24;
+    }
+    for (var pi2 = 0; pi2 < prevs.length; pi2++) {
+        var pb = PMZ.Data.pokemon(prevs[pi2]);
+        this._drawText('Viene de: ' + (pb ? pb.name : prevs[pi2]), x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#e8e8e8' });
+        this._py += 24;
+    }
+    for (var ei = 0; ei < evos.length; ei++) {
+        var evo = evos[ei];
+        var eb = PMZ.Data.pokemon(evo.to || evo.species);
+        var et = 'Evoluciona a: ' + (eb ? eb.name : (evo.to || evo.species));
+        if (PMZ.Pokedex.evoSummary(evo)) et += ' \u2014 ' + PMZ.Pokedex.evoSummary(evo);
+        this._drawText(et, x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#e8e8e8' });
+        this._py += 24;
+    }
+    this._py += 5;
+
+    // ---- Datos
+    this._sectionTitle('Datos');
+    var eggArr = base.eggGroups;
+    if (typeof eggArr === 'string') eggArr = [eggArr];
+    if (!Array.isArray(eggArr)) eggArr = [];
+    var eggTxt = eggArr.map(PMZ.Pokedex.eggLabel.bind(PMZ.Pokedex)).join(' \u00B7 ');
+    var rows = [
+        'Grupo huevo: ' + (eggTxt || '\u2014'),
+        'Crecimiento: ' + PMZ.Pokedex.expLabel(base.expRate),
+        'Genero: ' + PMZ.Pokedex.genderLabel(base.genderRatio),
+        'Tasa de captura: ' + (base.catchRate != null ? base.catchRate : '\u2014'),
+        'EVs al derrotar: ' + (PMZ.Pokedex.evYieldText(base.evYields) || '\u2014')
+    ];
+    for (var di = 0; di < rows.length; di++) {
+        this._drawText(rows[di], x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#e8e8e8' });
+        this._py += 24;
+    }
+    this._py += 5;
+
+    // ---- Descripcion (siempre hay una: la del JSON o la generica por defecto)
+    this._sectionTitle('Descripcion');
+    var desc = base.description || PMZ.Pokedex.getDescription(key);
+    var dlines = this._wrapLines(desc, W - x * 2, 17);
+    for (var li = 0; li < dlines.length; li++) {
+        this._drawText(dlines[li], x, this._py + 1, W - x * 2, 'left', { size: 17, color: '#d8d8d8' });
+        this._py += 23;
+    }
+    this._py += 5;
+
+    // ---- Distribucion (donde aparece)
+    this._sectionTitle('Donde aparece');
+    // Mapa real donde el jugador lo vio/capturo (nombre interno del mapa).
+    var where = ($gamePMZ && typeof $gamePMZ.caughtAt === 'function')
+        ? ($gamePMZ.caughtAt(key) || $gamePMZ.seenAt(key)) : '';
+    if (where) {
+        this._drawText('Visto en: ' + where, x + 14, this._py + 1, W - x * 2 - 14, 'left', { size: 16, color: '#8fd8ff' });
+        this._py += 21;
+    }
+    var areas = PMZ.Pokedex.areaLines(key);
+    if (areas.length === 0) {
+        this._drawText('No se encuentra en estado salvaje.', x + 14, this._py + 1, W - x * 2 - 14, 'left', { color: '#808080' });
+        this._py += 24;
+    } else {
+        for (var adi = 0; adi < areas.length; adi++) {
+            this._drawText(areas[adi], x + 14, this._py + 1, W - x * 2 - 14, 'left', { size: 16, color: '#d8d8d8' });
+            this._py += 21;
+        }
+    }
+    this._py += 8;
+
+    this._contentH = this._py;
+};
+
+Scene_PMZ_Pokedex.prototype._sectionTitle = function(text) {
+    this._drawText(text.toUpperCase(), 14, this._py, 220, 'left', { size: 15, color: '#9fd0ff' });
+    this._py += 24;
+};
+
+Scene_PMZ_Pokedex.prototype._drawText = function(text, x, y, w, align, opts) {
+    var win = this._pageWindow;
+    if (!win) return;
+    var size = opts && opts.size ? opts.size : 18;
+    var yy = y - this._scroll;
+    if (yy + size < 0 || yy > this._pageInnerH) return;
+    win.contents.fontSize = size;
+    if (opts && opts.color) win.changeTextColor(opts.color);
+    win.drawText(text, x, yy, w == null ? win.contents.width - x : w, align || 'left');
+    win.resetTextColor();
+    win.contents.fontSize = 28;
+};
+
+Scene_PMZ_Pokedex.prototype._fillRect = function(x, y, w, h, color) {
+    var win = this._pageWindow;
+    var yy = y - this._scroll;
+    if (yy + h < 0 || yy > this._pageInnerH) return;
+    win.contents.fillRect(x, yy, w, h, color);
+};
+
+// Los iconos se pintan directamente sobre contents, asi que necesitan el MISMO
+// desplazamiento que el texto: sin el, el sprite y las insignias de tipo se
+// quedan clavados arriba mientras el resto de la ficha se desplaza (tapan la
+// lectura al bajar). Ademas se descartan si estan fuera de la ventana.
+Scene_PMZ_Pokedex.prototype._drawIcon = function(id, x, y, w, h, onReady) {
+    var win = this._pageWindow;
+    if (!win) return;
+    var yy = y - this._scroll;
+    if (yy + h < 0 || yy > this._pageInnerH) return;
+    PMZ.Icons.drawIcon(win.contents, id, x, yy, w, h, '', onReady);
+};
+
+Scene_PMZ_Pokedex.prototype._drawTypeBadge = function(key, typeKey, x, y, w, h) {
+    var win = this._pageWindow;
+    if (!win) return;
+    var yy = y - this._scroll;
+    if (yy + h < 0 || yy > this._pageInnerH) return;
+    PMZ.Utils.drawTypeBadge(win.contents, typeKey, x, yy, w, h, this._onPageIconReady.bind(this, key));
+};
+
+Scene_PMZ_Pokedex.prototype._wrapLines = function(text, width, size) {
+    var win = this._pageWindow;
+    var ctx = win.contents;
+    var prev = ctx.fontSize;
+    if (size) ctx.fontSize = size;
+    var words = String(text).split(' ');
+    var lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+        var test = cur ? cur + ' ' + words[i] : words[i];
+        if (ctx.measureTextWidth(test) <= width) {
+            cur = test;
+        } else {
+            if (cur) lines.push(cur);
+            cur = words[i];
+        }
+    }
+    if (cur) lines.push(cur);
+    ctx.fontSize = prev;
+    return lines;
 };
 
 Scene_PMZ_Pokedex.prototype.popScene = function() {
@@ -3194,6 +3678,39 @@ Scene_PMZ_MoveLearn.prototype.terminate = function() {
         }
     });
 
+    PluginManager.registerCommand('PMZ_Menu', 'unlockAllMO', function(args) {
+        var result = PMZ.HM.unlockAllMO ? PMZ.HM.unlockAllMO() : null;
+        if ($gameMessage && result) {
+            $gameMessage.add('MO disponibles: ' + result.hmItems + '. Medallas concedidas: ' + result.badgesGranted + '.');
+            $gameMessage.add('Movimientos MO enseñados: ' + result.movesTaught + '. Puedes usar tambien PMZ_Menu useMO.');
+        }
+    });
+
+    PluginManager.registerCommand('PMZ_Menu', 'useMO', function(args) {
+        var move = String(args.move || args.tm || args.key || '').toLowerCase();
+        var result = PMZ.HM.useHM(move, null, args || {});
+        if ($gameMessage) {
+            if (result && result.used) {
+                if (result.msg) $gameMessage.add(result.msg);
+            } else {
+                $gameMessage.add((result && result.msg) || 'No se puede usar esa MO.');
+            }
+        }
+    });
+
+    PluginManager.registerCommand('PMZ_Menu', 'tradePokemon', function(args) {
+        var idx = Number(args.partyIndex) || 0;
+        var party = typeof $gamePMZ !== 'undefined' && $gamePMZ ? $gamePMZ.party() : [];
+        var pokemon = party[idx];
+        if (!pokemon) { console.warn('[PMZ] tradePokemon: no Pokemon at index', idx); return; }
+        var before = pokemon.name;
+        var item = String(args.item || args.tradeItem || '').toLowerCase() || null;
+        var result = PMZ.Evolution.trade(pokemon, item);
+        if ($gameMessage) {
+            $gameMessage.add(result ? before + ' evoluciono en ' + pokemon.name + '!' : 'No hay evolucion por intercambio disponible.');
+        }
+    });
+
     // Give a TM item to the player
     PluginManager.registerCommand('PMZ_Menu', 'giveTM', function(args) {
         var tmKey = String(args.tm || '').toLowerCase();
@@ -3217,5 +3734,4 @@ Scene_PMZ_MoveLearn.prototype.terminate = function() {
         SceneManager.push(Scene_PMZ_ChoosePokemon);
     });
 
-    console.log('[PMZ] Menu plugin loaded');
 })();

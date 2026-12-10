@@ -1,4 +1,12 @@
 {
+  "honey": {
+    "id": 165,
+    "name": "Miel",
+    "type": "hold",
+    "price": 100,
+    "effect": "none",
+    "description": "Miel dulce recolectada por Pokemon con Honey Gather."
+  },
   "pokeball": {
     "id": 1,
     "name": "Poké Ball",
@@ -920,7 +928,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega-x",
-    "megaTo": "charizard_mega_x",
     "megaTypes": [
       "fire",
       "dragon"
@@ -934,7 +941,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega-y",
-    "megaTo": "charizard_mega_y",
     "megaTypes": [
       "fire",
       "flying"
@@ -948,7 +954,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega-x",
-    "megaTo": "mewtwo_mega_x",
     "megaTypes": [
       "psychic",
       "fighting"
@@ -962,7 +967,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega-y",
-    "megaTo": "mewtwo_mega_y",
     "megaTypes": [
       "psychic"
     ],
@@ -975,7 +979,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega",
-    "megaTo": "lucario_mega",
     "megaTypes": [
       "fighting",
       "steel"
@@ -989,7 +992,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega",
-    "megaTo": "garchomp_mega",
     "megaTypes": [
       "dragon",
       "ground"
@@ -1003,7 +1005,6 @@
     "price": 0,
     "effect": "mega",
     "megaSuffix": "-mega",
-    "megaTo": "kangaskhan_mega",
     "description": "Mega piedra de Kangaskhan."
   },
   "oldrod": {
@@ -1162,7 +1163,7 @@
   "upgrade": {
     "id": 136,
     "name": "Upgrade",
-    "type": "hold",
+    "type": "evolution",
     "price": 5000,
     "effect": "none",
     "description": "Una caja experimental que potencia a Porygon."
@@ -1451,5 +1452,205 @@
     "price": 10000,
     "effect": "level_up",
     "description": "Sube un pokemon un nivel. Puede provocar evolucion."
+  },
+  "icestone": {
+    "id": 1000,
+    "name": "Ice Stone",
+    "type": "evolution",
+    "price": 2100,
+    "description": "Evoluciona ciertos pokemon al ser usada."
+  },
+  "protector": {
+    "id": 1001,
+    "name": "Protector",
+    "type": "evolution",
+    "price": 2100,
+    "description": "Protector que hace evolucionar a Rhydon al intercambiarlo."
+  },
+  "electirizer": {
+    "id": 1002,
+    "name": "Electirizer",
+    "type": "evolution",
+    "price": 2100,
+    "description": "Carga electrica que hace evolucionar a Electabuzz al intercambiarla."
+  },
+  "magmarizer": {
+    "id": 1003,
+    "name": "Magmarizer",
+    "type": "evolution",
+    "price": 2100,
+    "description": "Carga de magma que hace evolucionar a Magmar al intercambiarla."
+  },
+  "reapercloth": {
+    "id": 1004,
+    "name": "Reaper Cloth",
+    "type": "evolution",
+    "price": 2100,
+    "description": "Tela espectral que hace evolucionar a Dusclops al intercambiarla."
+  },
+  "razorclaw": {
+    "id": 1005,
+    "name": "Razor Claw",
+    "type": "hold",
+    "price": 2100,
+    "description": "Garra afilada. Hace evolucionar a Sneasel al intercambiarla."
+  },
+  "razorfang": {
+    "id": 1006,
+    "name": "Razor Fang",
+    "type": "hold",
+    "price": 2100,
+    "description": "Colmillo afilado. Hace evolucionar a Gligar al intercambiarlo."
+  },
+  "hmdive": {
+    "id": 164,
+    "name": "HM08 Dive",
+    "type": "hm",
+    "price": 0,
+    "move": "dive",
+    "description": "Permite sumergirse en el agua."
+  },
+  "hmrocksmash": {
+    "id": 1007,
+    "name": "HM06 Rock Smash",
+    "type": "hm",
+    "price": 0,
+    "description": "Rompe rocas y activa eventos; tambien puede reducir Defensa.",
+    "move": "rocksmash"
+  },
+  "hmwhirlpool": {
+    "id": 1008,
+    "name": "HM09 Whirlpool",
+    "type": "hm",
+    "price": 0,
+    "description": "Atrapa al rival en un remolino; en el mapa activa eventos de agua.",
+    "move": "whirlpool"
+  },
+  "plainplate": {
+    "id": 1009,
+    "name": "Plain Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus con su tipo Normal."
+  },
+  "fistplate": {
+    "id": 1010,
+    "name": "Fist Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Lucha."
+  },
+  "skyplate": {
+    "id": 1011,
+    "name": "Sky Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Volador."
+  },
+  "toxicplate": {
+    "id": 1012,
+    "name": "Toxic Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Veneno."
+  },
+  "earthplate": {
+    "id": 1013,
+    "name": "Earth Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Tierra."
+  },
+  "stoneplate": {
+    "id": 1014,
+    "name": "Stone Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Roca."
+  },
+  "insectplate": {
+    "id": 1015,
+    "name": "Insect Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Bicho."
+  },
+  "spookyplate": {
+    "id": 1016,
+    "name": "Spooky Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Fantasma."
+  },
+  "ironplate": {
+    "id": 1017,
+    "name": "Iron Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Acero."
+  },
+  "flameplate": {
+    "id": 1018,
+    "name": "Flame Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Fuego."
+  },
+  "splashplate": {
+    "id": 1019,
+    "name": "Splash Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Agua."
+  },
+  "meadowplate": {
+    "id": 1020,
+    "name": "Meadow Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Planta."
+  },
+  "zapplate": {
+    "id": 1021,
+    "name": "Zap Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Electrico."
+  },
+  "mindplate": {
+    "id": 1022,
+    "name": "Mind Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Psiquico."
+  },
+  "icicleplate": {
+    "id": 1023,
+    "name": "Icicle Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Hielo."
+  },
+  "dracoplate": {
+    "id": 1024,
+    "name": "Draco Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Dragon."
+  },
+  "dreadplate": {
+    "id": 1025,
+    "name": "Dread Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Siniestro."
+  },
+  "pixieplate": {
+    "id": 1026,
+    "name": "Pixie Plate",
+    "type": "hold",
+    "price": 1000,
+    "description": "Mantiene a Arceus tipo Hada."
   }
+
 }

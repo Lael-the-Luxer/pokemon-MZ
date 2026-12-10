@@ -356,7 +356,7 @@
     "name": "Arena Veil",
     "description": "1.5x evasion en tormenta de arena",
     "effect": "arena_veil",
-    "hook": "onUtility"
+    "hook": "onAccuracy"
   },
   "pickup": {
     "id": 48,
@@ -411,7 +411,7 @@
     "name": "Liquid Ooze",
     "description": "Leech Seed causa dano al que drena",
     "effect": "liquid_ooze",
-    "hook": "onDamageCalc"
+    "hook": "onTurnEnd"
   },
   "rockhead": {
     "id": 56,
@@ -543,7 +543,7 @@
     "name": "Illuminate",
     "description": "Doble tasa de encuentro, previene reduccion de precision",
     "effect": "illuminate",
-    "hook": "onUtility"
+    "hook": "onAccuracy"
   },
   "filter": {
     "id": 75,
@@ -717,7 +717,8 @@
     "id": 100,
     "name": "Forecast",
     "description": "Cambia de forma con el clima",
-    "effect": "forecast"
+    "effect": "forecast",
+    "hook": "onWeather"
   },
   "colorchange": {
     "id": 101,
@@ -798,7 +799,8 @@
     "id": 112,
     "name": "Light Metal",
     "description": "Reduce el peso a la mitad",
-    "effect": "light_metal"
+    "effect": "light_metal",
+    "hook": "onUtility"
   },
   "whitesmoke": {
     "id": 113,
@@ -806,5 +808,106 @@
     "description": "Protege de reduccion de stats",
     "effect": "prevent_stat_drop",
     "hook": "onUtility"
+  },
+  "aftermath": {
+    "id": 114,
+    "name": "Aftermath",
+    "description": "Inflige dano al rival al recibir un golpe KO.",
+    "effect": "aftermath",
+    "hook": "onFaint"
+  },
+  "baddreams": {
+    "id": 115,
+    "name": "Bad Dreams",
+    "description": "Resta PS a los rivales dormidos cada turno.",
+    "effect": "baddreams",
+    "hook": "onTurnEnd"
+  },
+  "flowergift": {
+    "id": 116,
+    "name": "Flower Gift",
+    "description": "Sube Ataque y Atq.Esp. mientras hay sol.",
+    "effect": "flowergift",
+    "hook": "onDamageCalc"
+  },
+  "heatproof": {
+    "id": 117,
+    "name": "Heatproof",
+    "description": "Reduce a la mitad el dano de los movimientos de tipo Fuego.",
+    "effect": "heatproof",
+    "hook": "onDamageCalc"
+  },
+  "honeygather": {
+    "id": 118,
+    "name": "Honey Gather",
+    "description": "Puede recoger miel tras los combates.",
+    "effect": "honeygather",
+    "hook": "onUtility"
+  },
+  "klutz": {
+    "id": 119,
+    "name": "Klutz",
+    "description": "No puede usar el objeto que lleva equipado.",
+    "effect": "klutz",
+    "hook": "onUtility"
+  },
+  "motordrive": {
+    "id": 120,
+    "name": "Motor Drive",
+    "description": "Sube la Velocidad al recibir dano electrico.",
+    "effect": "motordrive"
+  },
+  "multitype": {
+    "id": 121,
+    "name": "Multitype",
+    "description": "El tipo del pokemon cambia segun la tabla que lleva.",
+    "effect": "multitype",
+    "hook": "onUtility"
+  },
+  "poisonheal": {
+    "id": 122,
+    "name": "Poison Heal",
+    "description": "Recupera PS en vez de dano cuando esta envenenado.",
+    "effect": "poisonheal"
+  },
+  "slowstart": {
+    "id": 123,
+    "name": "Slow Start",
+    "description": "Baja el Ataque y la Velocidad durante unos turnos.",
+    "effect": "slow_start",
+    "hook": "onTurnEnd"
+  },
+  "snowwarning": {
+    "id": 124,
+    "name": "Snow Warning",
+    "description": "Crea granizo al entrar en combate.",
+    "effect": "snowwarning",
+    "hook": "onEntry"
+  },
+  "solidrock": {
+    "id": 125,
+    "name": "Solid Rock",
+    "description": "Reduce el dano de los movimientos super efectivos.",
+    "effect": "solid_rock"
+  },
+  "stormdrain": {
+    "id": 126,
+    "name": "Storm Drain",
+    "description": "Atrae los movimientos de agua y sube Atq.Esp.",
+    "effect": "stormdrain"
+  },
+  "unburden": {
+    "id": 127,
+    "name": "Unburden",
+    "description": "Duplica la Velocidad al gastar el objeto equipado.",
+    "effect": "unburden",
+    "hook": "onUtility"
+  },
+  "unaware": {
+    "id": 128,
+    "name": "Unaware",
+    "description": "Ignora los cambios de estadisticas del rival.",
+    "effect": "unaware",
+    "hook": "onDamageCalc"
   }
 }

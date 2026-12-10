@@ -1,24 +1,335 @@
 # PMZ — Pokémon Essential para RPG Maker MZ
 
-**Versión:** v0.9.19 (BattleUI2 Config-driven) → v0.9.18 (BattleUI Sprite-based) → v0.9.17 (Extracción PMZ_PokeUtiliti) → v0.9.16 (Extracción PMZ.Effects + PMZ.Abilities) → v0.9.15 (Modularización PMZ.Battle) → v0.9.14.4 (Animación de mecánicas)
+**Versión:** v0.9.31 (reparación a fondo del combate: prioridad, 2 turnos, fin de turno, movimientos y habilidades) → v0.9.30 (mantenimiento, empaquetado y limpieza) → v0.9.29 (revision de codigo, errores y tests) → v0.9.28 (vigias de entrenador) → v0.9.27 (frases de entrenador + fallo de dialogue.intro) → v0.9.26 (obediencia configurable + pestaña Medallas en el editor) → v0.9.25 (combate EBDX + mochila reordenada + fixes UI) → v0.9.23 (Gen 4 Sinnoh completa) → v0.9.22 (Dex: nueva entrada al capturar) → v0.9.21 (Pokédex página completa) → v0.9.20 (Confirmación de evolución + fixes runtime) → v0.9.19 (BattleUI2 Config-driven) → v0.9.18 (BattleUI Sprite-based) → v0.9.17 (Extracción PMZ_PokeUtiliti) → v0.9.16 (Extracción PMZ.Effects + PMZ.Abilities) → v0.9.15 (Modularización PMZ.Battle) → v0.9.14.4 (Animación de mecánicas)
 **Estado del motor:** ✅ Listo para crear contenido (mapas, eventos, historia)
 **Estado del editor:** ✅ Edición visual de todos los JSON desde el navegador
-**Estado de calidad:** ✅ Suites de tests unitarios con `node:test` (1056 tests, `npm test`)
+**Estado de calidad:** ✅ Suites de tests unitarios con `node:test` (1531 tests, `npm test`)
 
 ## Ficha Técnica
 
 | Métrica | Valor |
 |---|---|
-| **Plugins** | 7 (6 core + 1 opcional: `PMZ_Core.js` ~2200 líneas, `PMZ_GamePokemon.js`, `PMZ_PokeUtiliti.js` ~900 líneas, `PMZ_BattleCore.js` ~1870 líneas, `PMZ_Battle.js`, `PMZ_Menu.js`, `PMZ_BattleUI.js` ~500 líneas [opcional]) |
+| **Plugins** | 11 (9 core + 3 opcionales: `PMZ_Core.js` ~2200 líneas, `PMZ_GamePokemon.js`, `PMZ_PokeUtiliti.js` ~900 líneas, `PMZ_BattleCore.js` ~1870 líneas, `PMZ_Battle.js`, `PMZ_Menu.js`, `PMZ_Obedience.js` ~190 líneas, `PMZ_TrainerLines.js` ~190 líneas, `PMZ_TrainerSight.js` ~400 líneas, `PMZ_BattleUI.js` ~500 líneas [opcional], `PMZ_HGSS.js` [opcional]) |
 | **Líneas de código** | ~12.500 |
 | **Archivos de datos** | 11 JSON (mechanics, items, pokemon, moves, abilities, types, trainers, encounters, config, badges, icons) |
-| **Especies Pokémon** | 386 (Gen 1 + Gen 2 + Gen 3 Hoenn completa: Treecko → Deoxys) |
-| **Movimientos** | 316 (Gen 1 + Gen 2 + 41 Gen 3: leafblade, blastburn, bulkup, dragonclaw, overheat, meteor mash, etc.) |
-| **Objetos** | 164 (Gen 1 + Gen 2 + 24 Gen 3: type-boost items, shellbell, whiteherb, deepseatooth, pinch berries, rare candy, etc.) |
-| **Habilidades** | 113 (Gen 1 + Gen 2 + 15 Gen 3: truant, forecast, colorchange, purepower, normalize, etc.) |
+| **Especies Pokémon** | 493 (Gen 1 + Gen 2 + Gen 3 Hoenn completa + Gen 4 Sinnoh completa: Turtwig → Arceus) |
+| **Movimientos** | 410 (Gen 1 + Gen 2 + 93 Gen 4: aquajet, xscissor, darkpulse, aurasphere, dracometeor, roaroftime, spacialrend, etc.) |
+| **Objetos** | 193 (Gen 1 + Gen 2 + 28 Gen 3 + 7 Gen 4 + Miel + 2 MO + 18 plates: icestone, protector, electirizer, magmarizer, reapercloth, razorclaw, razorfang) |
+| **Habilidades** | 128 (Gen 1 + Gen 2 + 15 Gen 3 + 15 Gen 4: aftermath, baddreams, flowergift, heatproof, honeygather, klutz, motordrive, multitype, poisonheal, slowstart, snowwarning, solidrock, stormdrain, unburden, unaware) |
 | **Entrenadores** | 60 (Kanto + Johto + 22 Hoenn: Roxanne → Juan, Elite 4, Steven, regulares) |
 | **Efectos de movimiento implementados** | 63 (recoil, drain, OHKO, multi-hit, fixed damage, trap, weather, etc.) |
-| **Tests unitarios** | 1056 (`node --test`, sin dependencias) en `tests/` sobre datos reales de `PMZ/*.json`, incl. barrido de cobertura (316 movimientos + 113 habilidades) + tests directos de PMZ.Effects, PMZ.Abilities, PMZ.Evolution, PMZ.Daycare, PMZ.Encounter, PMZ.Berries, PMZ.HoldItems + tests de integración cross-module, gameplay, items fuera de batalla + tests de estilos/posiciones del BattleUI (battleui_styles) |
+| **Tests unitarios** | 1531 (`node --test`, sin dependencias) en `tests/` sobre datos reales de `PMZ/*.json`, incl. barrido de cobertura (410 movimientos + 128 habilidades) + tests directos de PMZ.Effects, PMZ.Abilities, PMZ.Evolution, PMZ.Daycare, PMZ.Encounter, PMZ.Berries, PMZ.HoldItems + tests de integración cross-module, gameplay, items fuera de batalla + tests de estilos/posiciones del BattleUI (battleui_styles) + tests de regresión runtime (core_defense) + tests de la cola/prompt de evolución (evolution_prompt) + tests de los helpers de presentación de la Pokédex (pokedex) + tests del plugin de nueva entrada al capturar (dexoncatch) + tests de la obediencia configurable (obedience) + tests del editor (editor) + tests de los plugins y recursos que el juego carga de verdad (plugins_prod) + tests de la escena de combate sin graficos (battle_scene) + tests de Mold Breaker y de relevo en dobles + test de caos de 600 batallas (chaos_battles) |
+
+## v0.9.31 — Combate: reparación a fondo
+
+Repara el motor de combate de punta a punta: prioridad y orden de turnos, movimientos de carga/recarga, cadena completa de fin de turno, 27 movimientos y las habilidades que el validador marcaba como ausentes, selección de una habilidad por Pokémon, objetos, evolución y relevos. También cierra los soft-locks que aparecieron con el test de caos ampliado.
+
+**Prioridad de movimiento:**
+
+- **`moves.json` no tenía prioridad**: `PMZ.BattleCore.buildActionQueue` ordenaba solo por velocidad (+ Quick Claw). Añadido el campo `priority` a los movimientos conocidos: Quick Attack (+1), Extreme Speed (+2), Mach Punch / Aqua Jet / Bullet Punch / Sucker Punch / Shadow Sneak / Vacuum Wave (+1), Protect / Detect / Endure (+4), Fake Out (+3), Helping Hand (+5), Avalanche (-4), Counter / Mirror Coat (-5), Roar / Whirlwind / Teleport (-6), Trick Room (-7).
+- **`getMovePriority`** (nuevo en `PMZ.BattleCore`) lee el campo por clave o por entrada del movimiento. `buildActionQueue` ordena: Quick Claw > prioridad > velocidad > jugador.
+- **Batallas individuales ahora usan la cola de turnos** (`onFightOk`): antes el jugador atacaba siempre primero y la velocidad no contaba. El rival ya no re-elige el movimiento al ejecutarlo (respeta el elegido para ordenar).
+
+**Movimientos de 2 turnos:**
+
+- **Carga (`charge`): Rayo Solar, Vuelo, Excavar, Tornado, Cabezazo, Ataque Aéreo, Buceo.** El primer turno se carga (sin golpear) y el segundo se libera. Cuesta 1 PP en total.
+- **Recarga (`recharge`): Hiperrayo, Giga Impacto, Anillo Ígneo, Hidrocañón.** El turno siguiente se pierde recargando.
+- Nuevos helpers en `PMZ.BattleCore` (`isChargeMove`, `isRechargeMove`, `startCharge`/`isCharging`/`clearCharge`, `setRecharge`/`needsRecharge`/`clearRecharge`) y estado `PMZ.Battle._charging`. `charge`/`recharge` registrados en `PMZ.Effects` como conocidos (bajan los avisos del validador de 38 a 27).
+
+**Fin de turno con la cola:**
+
+- Los efectos de fin de turno (estados, objetos, habilidades, clima, drenaje, ataduras, venganza) ahora se ejecutan al agotarse la cola (`_runEndOfTurnEffects`), en individual y en doble. Antes las dobles los saltaban.
+
+**Tienda:**
+
+- **Cabecera de la tienda**: el título y el dinero se dibujaban fuera del área útil de la ventana (padding 12 sobre 60px) y la línea separadora quedaba recortada. Ahora usan las dimensiones reales del contenido.
+
+**Robustez (encontrado con el test de caos):**
+
+- **Struggle automático**: si ningún movimiento tiene PP, el jugador y el rival usan Struggle (ya existía en `moves.json` pero nunca se invocaba). Evita que el turno se quede bloqueado sin que nadie pueda atacar.
+- **Struggle contra Fantasma**: si ambos agotaban PP y el rival era de tipo Fantasma, Struggle (Normal) no podía restar PS y la batalla no terminaba (detectado con `CHAOS_BATTLES=5000`, batalla #4637). Struggle ahora ignora la inmunidad de tipo como ataque de respaldo, sin perder su retroceso.
+- **Clave del movimiento**: `_moveData`, `_playerMoveData` y `_enemyMoveData` conservan la clave interna; sin ella no se aplicaban reglas como Struggle, Rollout, carga/recarga o Copycat.
+- **Relevo en dobles**: si cae un activo, el reemplazo no puede ser el Pokémon que ya ocupa el otro slot. Si no quedan reservas, el superviviente pasa al slot 1 en vez de duplicarse. `resolveEndTurn` ya no declara derrota mientras el segundo activo siga vivo.
+- **Mold Breaker**: anula las habilidades defensivas del rival (Sand Veil, No Guard, inmunidades, Synchronize) sin anular las del propio atacante.
+- **Dobles sin soft-lock**: si el segundo Pokémon del jugador está debilitado, ya no se le pide una acción para siempre; la cola se cierra con la acción del primero.
+- **Relevo de entrenador**: al entrar un reemplazo se limpia la cola del turno; antes quedaban `_playerAction`/`_playerAction2` obsoletos y el siguiente turno se atascaba.
+- **Mega/Primal persistente**: `getStatStage`/`boostStat` usaban `initStatStages`, que llamaba a `Mechanics.clearAll` y deshacía la transformación en cuanto se tocaba una etapa de stats. Ahora usan `ensureStatStages` y los PS se recortan al máximo restaurado.
+- **Recalcular stats**: subir de nivel, ganar EV o evolucionar (`calculateStats`) deshace la mecánica activa antes de recalcular y recorta los PS, en vez de mezclar boosts con los stats nuevos.
+- **Clima sin escena**: `PMZ.Weather.applyToBattleScene` ya no asume que recibe una escena con `_msgWindow` (desde `PMZ.Effects` se le pasa el core); el clima se aplica igual y el mensaje es opcional.
+- **Substitute**: no se crea si el Pokémon no tiene más del 25% de PS, así no puede dejar los PS en negativo.
+- **Pain Split**: reparte la media de los PS actuales (con tope en el máximo de cada uno), en vez de poner a cada uno a la mitad de su propio máximo.
+- **Dobles sin objetivos**: si ambos rivales ya están debilitados al elegir objetivo, la selección pasa a victoria en vez de dejar `_targetSelectStep=2` y el estado en `playerTargetSelect` para siempre (soft-lock detectado con otra semilla del test de caos).
+- **Estados en dobles**: si un Pokémon no puede actuar (sueño, congelación, parálisis, confusión o desobediencia), su slot se marca como saltado y la cola del turno continúa. Antes `_playerAction` quedaba apuntando a un movimiento que nunca se ejecutaba y, si el rival tampoco tenía PP, el combate no terminaba (detectado con `CHAOS_BATTLES=5000`, batalla #3002).
+- **Redes de seguridad**: `updatePlayerCommand` nunca pide acción para un activo a 0 PS (envía al siguiente o declara derrota) y `_executeNextAction` vuelve al menú si entra en `executeQueue` sin cola.
+- **IA sin PP**: `chooseEnemyActions` ya solo ofrece movimientos con PP; `buildActionQueue`/`_executeNextAction` ignoran acciones sin movimiento en vez de fallar.
+
+**Higiene:**
+
+- `npm test` ejecuta `tests/` y `tools/tests/`; `npm run test:tools` permite lanzar solo las pruebas de herramientas.
+- Eliminado el `console.log` ruidoso de combate, tienda, envíos de entrenador y encuentros; se conservan `console.error`, la salida explícita de `PMZ.debugInfo` y los logs no relacionados. Eliminado un `console.log` per-encuentro en `PMZ_PokeUtiliti`.
+- Retirado el `megaTo` muerto de los 7 Mega Stones y su lectura/escritura en el editor. La forma Mega se resuelve por `mechanics.json` + `megaSuffix`, no por `megaTo`.
+- Retirada la entrada `Pueblo Palette` con `pokemon: []`. Nunca tenía encuentros; eliminarla no cambia el juego.
+- Eliminado `PMZ/PMZ/battleui_config.json`, no cargado: `PMZ_BattleUI` lee `PMZ/battleui_config.json`. El original sin uso queda respaldado fuera del repo.
+- El validador conserva la comprobación de **IDs duplicados**, pero deja de avisar por huecos. No se renumeran IDs dispersos porque pueden referenciarse desde saves, contenido o mods.
+
+**Reloj día/noche:**
+
+- `PMZ.Time` ahora es reloj real, no solo `getHour/isNight`. Persiste `_pmzTimeMinutes`, `_pmzTimeMinute`, `_pmzTimeDay`, `_pmzTimeMode`, `_pmzTimePaused`, `_pmzTimeSpeed`, `_pmzTimeRemainder`, `_pmzTimeLastRealTime`, y `_pmzTimeHour` para compatibilidad. Sin `_pmzTimeMinutes`, saves antiguos caen al `_pmzTimeHour` o reloj antiguo.
+- Velocidad por defecto **30 minutos de juego por minuto real** = 1 minuto juego / 2 s reales; `setSpeed(minutesPerRealMinute)`, `pause`, `resume`, `setPaused`, `advanceMinutes`, `setTime`, `setHour`, `setMinute`, `setDay`, `setNight`, `setDayNight(auto/day/night)`, `setAuto`, `toggleDayNight`, `resetToSystem`, `applyTint`, `formatTime`, `getTime`, `getDay`, `getMinute`, `getSpeed`.
+- Automático `Scene_Map` + `PMZ.Time.update`; tintado `applyTint`; periodos morning/day/evening/night; `isNight` conserva el comportamiento usado por `PMZ.Evolution._checkTimeCondition('day'/'night')`.
+- **Plugin `PMZ_Core time`**: `mode=auto`, `day`, `night`, `set`, `pause`, `resume`, `speed`, `toggle`, `reset`, `show`; args `hour`, `minute`, `speed`. `day` / `night` fuerzan periodo; `auto` restaura reloj natural; `set` pone hora; `speed=30` normal; `speed=0` no avanza. Opcional `mode=show` muestra hora/form.
+- `day` / `night` se conservan; `setTime` normaliza hora/minuto con acarreo de día; `_pmzTimeMode` permite forzar día/noche; rendered MZ pendiente verificar visualmente.
+
+**Evolución temporal día/noche:**
+
+- Las evoluciones `time=day` / `time=night` usan `PMZ.Time.isNight`; condiciones numéricas `HH-HH` siguen soportadas. `checkLevel`, `checkHappiness`, `checkItem`, `checkAll` y **`checkStats`** revisan `time`, `move`, `location`, `gender`, etc. sin saltarse condiciones en stat evolution.
+- Pokémon actual con evolución temporal: **Eevee→Espeon `happiness + time=day`, Eevee→Umbreon `happiness + time=night`, Murkrow→Honchkrow `level 30 + time=night`, Misdreavus→Mismagius `level 30 + time=night`.**
+- No solo al subir nivel: `PMZ.Evolution.checkTimeEvolutions` reevalúa Pokémon con evoluciones temporales. Se ejecuta al `setTime`, `setHour`, `setMinute`, `advanceMinutes`, `setDay`, `setNight`, `setDayNight`, `setAuto`, `toggleDayNight`, plugin `PMZ_Core time`, y cuando el reloj cruza día/noche. Requiere cumplir todas las condiciones; no evoluciona por hora sola.
+- `isQueued`, `_mapEvolutionPromptOpen` y comprobación del `_pendingEvolutions` de combate evitan duplicados. No se aplica evolución sin permiso.
+- **Fuera de combate**, `processPendingOnMap` muestra en mapa cola secuencial Sí/No con `$gameMessage.setChoices`. `Sí` llama `PMZ.Evolution.evolve`, `No` conserva especie; `Pokedex`, `_pmzPartyRefresh`. **En combate**, `Scene_PMZ_Battle` recibe/recoge pendientes o muestra su propio prompt. `checkTimeEvolutions` no pisa el prompt de combate.
+- Si ya no se cumple el destino porque otra acción evoluciono/reclamo el Pokémon, se descarta. La evolución por nivel existente `gainExp` no se rompe.
+- Regresiones nuevas en `tests/evolution_daynight.test.js`, `tests/time.test.js`.
+
+**Mecánicas parciales implementadas / reforzadas:**
+
+- **Rollout**: cadena obligada hasta 5 golpes, potencia `1x → 2x → 4x → 8x → 16x`, PP solo al empezar, reset en fallo/KO/protección/cambio, repetición en jugador/enemigo/dobles y sinergia con **Defense Curl**.
+- **Baton Pass**: releva etapas, Confusion, Infatuated, Trapped, Cursed, Magic Coat, Destiny Bond, Endure, Lock On, Focus Energy, Leech Seed, Substitute, Bind, Bide, Protect, Perish Song, Yawn, Encore, Disable, Flash Fire, Flinch, Rollout/Defense Curl; soporta slots 1/2, jugador/enemigo y Spikes en la entrada. El límite real sigue siendo uno por volátil si el motor no lo tenía; no se inventan volátiles ausentes.
+- **Spikes**: conectado a `checkDefeat`, `_showReplacementInSlot2`, Baton Pass, Roar/Whirlwind, slots enemigos y jugador, reemplazos de entrenador, `onPartyOk`; 1/3 capas daño `1/8`, `1/6`, `1/4`; Flying y Levitate inmunes. Se corrige Levitate (`type_immunity` + `type/status`, no un efecto `levitate` inexistente).
+- **Contacto**: `isContact` explícito tiene prioridad; físico ya no se asume siempre contacto; excepciones físicas no-contacto. No se inventa metadata oficial para movimientos que no la tienen.
+- **Forecast**: forma Castform `normal/sunny/rainy/snowy`, `_form`, `_formSuffix`, `_forecastForm`, refresh de sprites/iconos e HP.
+- **Multitype**: todas las plates reales (`plain`, `fist`, `sky`, `toxic`, `earth`, `stone`, `insect`, `spooky`, `iron`, `flame`, `splash`, `meadow`, `zap`, `mind`, `icicle`, `draco`, `dread`, `pixie`), tipo + `_form`; sin plate Normal.
+- **Light Metal**: `weightKg` real para los 493 Pokémon; `Light Metal` reduce peso a la mitad; alias `weight`, `weightKg`, `base.weight`, `base.weightKg`; se usa en **Low Kick** y **Grass Knot** (tramos 20/40/60/80/100/120). **Heavy Metal** ya tiene soporte en `getWeight`, pero no se añade una habilidad nueva si no existe en `abilities.json`. Otros movimientos por peso no están en `moves.json`.
+- **Intercambio**: `PMZ.Evolution.trade(pokemon, heldItem?)`, detección de `trade`, `item`, `tradeItem`, objetos en equipado/mochila, consumo del objeto requerido si existe; plugin `PMZ_Menu tradePokemon`. `checkTrade` acepta `item` además de `tradeItem`. `checkStone` no acepta `tradeItem` por error.
+- **MO completas**: todas las `hm:true` en `moves.json` tienen objeto MO. Se añaden **HM06 Rock Smash** y **HM09 Whirlpool**; todas las MO existentes se incluyen. Plugin único **`PMZ_Menu unlockAllMO`**: objetos MO, movimientos posibles, slots sustituidos si necesario, medallas. Plugin `PMZ_Menu useMO` para mapa. No se promete que un Pokémon conozca 9 MOs con un límite de 4 slots.
+- **MO en mapa**: `PMZ.FieldMoves.use` + `PMZ.HM.useHM`, alias de objeto `hm*`, `cut`, `fly`, `surf`, `strength`, `flash`, `rocksmash`, `waterfall`, `dive`, `whirlpool`. Fly/Dive aceptan `mapId`, `x`, `y`, `mapName`; Fly usa Pokecenter registrado si no hay destino. Surf usa el sistema nativo. Cut/Strength/Rock Smash/Waterfall/Whirlpool activan eventos y flags `_pmzFieldMove*`, pero no se inventa un sistema de rocas/árboles/cascadas para mapas que no los contienen.
+- **No cerrado como paridad perfecta:** Magic Coat sigue reflejando un subconjunto, no todos los casos de estado/relevo/objetivos; los volátiles no contemplados por PMZ no se inventan; Forecast/Multitype dependen de assets/formas disponibles; no se verifica RPG Maker MZ renderizado.
+
+**Test de caos:**
+
+- **`tests/chaos_battles.test.js`**: 600 batallas generadas con los datos reales de `PMZ/*.json` — las 493 especies, los 411 movimientos, todos los objetos usables y equipables, los 60 entrenadores y equipos de 1 a 6 Pokémon (incluye 6v6 individuales y dobles 3v3). También elige al azar clima y mecánicas (Mega/Primal), cambios de Pokémon y huida; usa bolas, curas, objetos de combate y cuerda huida. Verifica que todas terminan en victoria, derrota o huida, sin excepciones, sin PS inválidos y sin bucles. Además lanza bolas (capturas reales), acepta los prompts de evolución y mide la diversidad de especies, movimientos y objetos usados. En la última pasada de 5000: 1711 victorias / 2465 derrotas / 824 huidas, 586 capturas, 51 evoluciones, 493 especies, 411 movimientos, 983 climas y 3058 activaciones de mecánicas, sin soft-locks. También pasó con 2000 batallas y las semillas 7 y 99999.
+
+**Tests:** `npm test` ejecuta **1531 tests** (incl. `tools/`); nuevas regresiones para Rollout, Baton Pass, Spikes, contacto, Light Metal, peso, Forecast, Multitype, intercambio, MO, Mold Breaker, relevos y caos; `npm run test:tools` aísla herramientas.
+
+## v0.9.30 — Mantenimiento: empaquetado, portabilidad y limpieza
+
+Versión de mantenimiento: no cambia mecánicas de juego, arregla el proyecto por dentro (scripts, rutas con mayúsculas, archivos duplicados y tests que medían código muerto).
+
+**Empaquetado (`package.json`):**
+
+- **`npm test` y `npm run validate` no existían** en `package.json` aunque README y CHANGELOG llevaban versiones anunciándolos. Añadidos: `test` → `node --test tests/`, `validate` → `node tools/validate.js`.
+
+**Portabilidad (Linux/NW.js):**
+
+- **El `typesFile` del combate EBDX apuntaba a `img/pictures/battle/types_ico`** (b minúscula) mientras la carpeta real es `img/pictures/Battle` (B mayúscula). En Windows funcionaba; en Linux los iconos de tipo no cargaban. Corregido el valor de `plugins.js` y el `@default`/reserva del plugin `PMZ_BattleEBDX (3).js`.
+- **`PMZ_PauseMenu` buscaba recursos que no existen** (`scrollbar_bg`, `scrollbar_kn`, `panorama`, `partyBar`) y una carpeta de iconos con grafía falsa (`icons/`). El plugin degradaba sin romper, pero los parámetros mentían. Ahora los cuatro campos van vacíos (la propia documentación dice "vacío = generado") y la carpeta por defecto es `img/pictures/PauseMenu/Icons/`.
+
+**Limpieza:**
+
+- **Copias de plugins sin usar movidas a `legacy/plugins/`** (`PMZ_BagLayout.js` v2.1.0 y `(1)`, `PMZ_BattleEBDX.js` v1.0.0, `PMZ_BattleEBDX_Anim.js`, `1PMZ_BattleEBDX (1).js`). `js/plugins/` solo tiene ya lo que carga `plugins.js`.
+- **Tests de las versiones antiguas a `legacy/tests/`** renombrados a `*.legacy.js` para que `node --test` no los recoja (medían arte y geometría que el juego ya no usa y daban cobertura en verde sobre código muerto). El nuevo `tests/plugins_prod.test.js` (11 tests) valida los plugins y recursos que **sí** se cargan, incluyendo la regla de existencia de rutas con su grafía.
+- **Eliminados** 138 archivos `.fuse_hidden*`, los `*.bak` (`moves.json.bak`, `pokemon.json.bak`, archivados en `legacy/data/`) y las carpetas vacías (`Audio/bgs`, `Audio/me`, `Audio/se`, `img/sv_actors`, `img/sv_enemies`, `img/titles2`, `movies`, `PMZ/PMZ`, `tools/tests`).
+- **El duplicado con mayúsculas `Audio/`** (8 temas de título sueltos) se movió a `audio/bgm/`, la carpeta que el motor usa de verdad, y se eliminó la carpeta duplicada.
+- **Control de versiones:** primer commit del proyecto (`.gitignore` para `save/`, `node_modules/` y basura de SO). Antes no había ningún commit.
+
+**Documentación:** habilidades corregidas a 128 (decía 129) y recuento de tests a 1450.
+
+## v0.9.29 — Revisión a fondo: código, errores y tests
+
+Revisión completa de los tres plugins de entrenador (`PMZ_Obedience.js`, `PMZ_TrainerLines.js`, `PMZ_TrainerSight.js`), del editor y de la suite. Los fallos estaban sobre todo en el plugin de vigías: **se pasaban los tests pero en el juego real no habría funcionado**.
+
+**Fallos críticos de `PMZ_TrainerSight.js` (corregidos):**
+
+- **El sistema de vigías estaba muerto en el juego real.** El código llamaba a `Game_Event.prototype.active()`, que **no existe** en este motor (solo `active` de ventanas y sprites): el tic abortaba siempre en cuanto había un vigía de alta y nunca se disparaba nada. Los tests lo enmascaraban porque el stub traía ese método inventado. Ahora `_isLive()` usa `active()` solo si el motor lo trae, y si no comprueba lo que sí existe: evento borrado (`_erased`) y página activa (`_pageIndex >= 0`).
+- **Los vigías perseguían al evento equivocado.** Solo se guardaba `eventId`, así que al pasar de mapa (o con dos eventos numerados igual) seguían al personaje de otro mapa. Ahora `register`/`_begin` guardan el `mapId` y `tick` solo sigue al evento del mapa actual.
+- **Un vigía pegado a una pared a su espalda no veía nada.** La línea de visión solo preguntaba `isPassable` de la casilla de salida, y en este motor eso es falso si la casilla de atrás es infranqueable. Ahora replica `Game_CharacterBase.isMapPassable`: salir de la casilla actual **y** entrar en la siguiente con la dirección contraria.
+- **`startDoubleTrainer` no activaba el vigía:** el comando de doble combate lleva `trainer1`, no `trainer`. El `command357` ahora resuelve la clave igual que el motor.
+- **`plugins.js` tenía las entradas de `PMZ_TrainerLines` y `PMZ_TrainerSight` duplicadas.** `PluginManager.setup` deduplica por nombre, así que el segundo registro no recargaba el script: son datos corruptos que se propagan al guardar. Reconstruido con sus 18 entradas y 0 duplicados. **Aviso:** al reconstruirlo, los parámetros de `PMZ_PauseMenu` se rehicieron desde sus valores por defecto (no quedaba copia de los originales); revísalo en el editor de RPG Maker por si tenías imágenes o colores personalizados.
+- El nombre del plugin se normaliza con `Utils.extractFileName` (el motor permite `plugins/PMZ_Battle.js` con ruta).
+
+**Editor (`PMZ_Editor.html`):**
+
+- **`_obdNorm` no normalizaba nada:** `Number(null)` y `Number('')` valen 0 y pasaban por válidos, así que un `levelPerBadge` vacío o `null` se quedaba literal en `badges.json` (y el tope se quedaba sin escalar). Ahora todos los campos se convierten a número, se usan los valores por defecto si no son válidos y se aplica ya la misma gama que `tools/validate.js` (base ≥ 1, tope ≥ 1, subida por medalla ≥ 0, base ≤ tope).
+- **`_obdUp` ya no puede guardar un JSON inválido:** limita cada campo y, si el tope máximo baja de la base, sube la base con él; además re-escribe los tres campos de la interfaz para que lo que se ve coincida con lo que se guarda.
+- Documentación corregida en `PMZ_Obedience.js`: el interruptor de Opciones se guarda en **la configuración global del juego** (localStorage, igual que los volúmenes, se aplica a todas las partidas), no "con la partida"; typo "conmutor" → "conmutador". Typos en `PMZ_TrainerSight.js` y `PMZ_TrainerLines.js` ("Los entrenadores", "Ensuring", `"line": "¡Hey, tu!"`, "cuantas casillas").
+
+**Validador (`tools/validate.js`):**
+
+- Valida ya el bloque `sight` (`enabled`/`lock` booleanos, `steps`/`stop` números ≥ 1, `line` texto) y el bloque `obedience` (tipos, `levelBase ≤ levelMax`, `levelPerBadge ≥ 0`).
+- **Cruce con `data/Map*.json`:** avisa si un entrenador con `sight.enabled` no aparece en ningún evento `startTrainer`/`startDoubleTrainer` de los mapas (el bloque no se usaría).
+- **Nuevo bloque 8c: MO de medalla.** Comprueba que cada `hm` de `badges.json` existe en `moves.json` con `"hm": true`, que cada objeto de tipo `hm` apunta a un movimiento real, y avisa si una MO no la otorga ninguna medalla (no se podría usar) ni aparece en ningún learnset (nadie podría aprenderla).
+
+**Datos (`PMZ/*.json`) — las MO de medalla estaban rotas:**
+
+- `badges.json` apuntaba a claves que no existen en `moves.json`: `rock_smash` (medallas Volcán y Piedra) → **`rocksmash`**, `whirpool` (Ascenso) → **`whirlpool`**. Con esas claves, `PMZ.Badges.canUseHM()` y `PMZ.HM.canUse()` devolvían `false` y esas MO no servían nunca en el campo.
+- `rocksmash` y `whirlpool` existían pero **sin `"hm": true`**, así que tampoco contaban como MO.
+- La medalla Lluvia (Juan) referenciaba **`dive`, que no existía** en `moves.json`: añadido (id 410, agua, físico, 60 de poder, efecto `charge` como Dig/Fly, `hm: true`) junto con el objeto **`hmdive` "HM08 Dive"** (los otros 8 HMs ya tenían su objeto o se aprenden subiendo de nivel).
+- Copiados a `img/Battlebacks/` los tres PNG del original (`battlebgField`, `enemybaseFieldGrass`, `playerbaseFieldGrass`) desde `External/Combate Estilo EBDX (ESSENTIALS BES)/Graphics/Battlebacks/`: el test "similitud: el fondo del original tambien" pedía esos recursos y no estaban en el proyecto.
+
+**Tests (1579, todos en verde):**
+
+- **Nuevo `tests/editor.test.js` (12 tests):** carga el `<script>` de `PMZ_Editor.html` en un DOM mínimo y comprueba que lo que pinta y guarda el editor es lo que leen el plugin, el validador y los datos reales (bloque Vigía, frases, `_obdNorm`/`_obdCap`/`_obdPrev`/`_obdUp`, y que "solo abrir la pestaña" no ensucia `badges.json`).
+- **`tests/trainersight.test.js` ampliado a 36 tests:** motor sin `active()`, evento sin página activa (no dispara y no se purga del alta), evento borrado, cambio de mapa con números de evento repetidos, plugin invocado con ruta, `startDoubleTrainer` con `trainer1` y detección en un solo sentido. El stub del mapa ahora tiene la forma real del motor (`isPassable` de salida/entrada, `Game_Event` con `_pageIndex` y sin `active()` fantasma).
+- `tests/obedience.test.js`: el test del guardado pasa a llamarse "makeData incluye el interruptor en la configuracion" (antes decía "con la partida", que era falso).
+- **El test de similitud de battlebacks dejó de fallar** (era el único en rojo y era preexistente): el fallo era que faltaban los PNG, no el código.
+- `npm test` ejecuta la suite completa y `npm run validate` el validador (antes no había script y el README ya los mencionaba).
+
+**Deuda conocida (revisado y dejado a propósito, no es de esta versión):**
+
+- **Los tests de mochila y EBDX prueban las versiones antiguas** (`PMZ_BagLayout.js` v2.1.0 y `PMZ_BattleEBDX.js` v1.0.0) mientras el juego carga `PMZ_BagLayout (2)` v2.3.0 y `PMZ_BattleEBDX (3)` v1.1.0, que usan otra carpeta de arte (`img/pictures/Battel_UI2/`) y otra geometría. Portarlos exige volver a medir todas las constantes contra ese arte. **Mientras tanto, esas dos suites no cubren lo que se ejecuta.** → **Resuelto en v0.9.30**: archivados en `legacy/tests/` y sustituidos por `tests/plugins_prod.test.js`.
+- **Copias de plugins sin usar** en `js/plugins/` (`PMZ_BagLayout.js` y `(1)`, `PMZ_BattleEBDX.js`, `PMZ_BattleEBDX_Anim.js`, `1PMZ_BattleEBDX (1).js`): se dejan donde están (decisión del usuario); solo cargados los `(2)`/`(3)`. → **Resuelto en v0.9.30**: movidas a `legacy/plugins/`.
+- **Sin control de versiones:** el proyecto no tiene ningún commit de git, así que no se puede deshacer nada (por eso `plugins.js` hubo que reconstruirlo a mano). → **Resuelto en v0.9.30**: commit de baseline + `.gitignore`.
+- `img/pictures/` e `img/Pictures/` coexisten con distinta mayúscula: en Windows funciona, en Linux (NW.js) puede romper rutas. → **v0.9.30**: ya no lo referencia ningún plugin cargado (solo el test archivado en `legacy/`); se conserva `img/Pictures/` por ese test.
+
+## v0.9.28 — Vigias de entrenador: te ve, se acerca, habla y combate
+
+- **Nuevo plugin reversible `PMZ_TrainerSight.js`** — el entrenador te detecta al entrar en su línea de visión, camina hacia ti, se para, dice su frase y ahí empieza el combate. Como en los juegos oficiales.
+- **No toca ningún archivo base.** Intercepta `Game_Interpreter.command357` (el punto por el que pasa todo comando de plugin de un evento y el único que sabe **qué evento** lo ejecutó — `PluginManager.callCommand` de esta versión es antiguo y no lo pasa), engancha un tic en `Scene_Map.update` y bloquea la entrada del jugador con un flag en `Game_Player.moveByInput`. Quitar el plugin devuelve el arranque inmediato del combate.
+- **Cómo se usa, y es importante**: el evento del mapa lleva el comando que ya existía, `PMZ_Battle / startTrainer trainer=x`, pero con **disparador "Proceso Paralelo"** y **solo ese comando** dentro. Si el entrenador tiene el bloque `sight` activado, el plugin da de alta el evento como vigía en vez de tirar la batalla; cada frame comprueba la zona, y cuando el jugador entra se dispara la secuencia. Sin el bloque `sight`, el comando sigue yendo al motor tal cual — los 3 eventos que ya usaban `startTrainer` (Map002 ×2 y Map003 ×1) no cambian de comportamiento.
+- **Detección**: solo en la dirección hacia la que está mirando (cambiándole la dirección con "Cambiar dirección" se le cambia el campo de visión), hasta `steps` casillas en línea recta (**no es un cono**: una fila o una columna, como en los juegos oficiales), y **sin paredes de por medio** — si hay un tile infranqueable entre los dos, no te ve.
+- **Secuencia**: bloquea al jugador → el entrenador camina hacia ti parándose a `stop` casillas → se vuelve hacia ti → dice la frase de `line` → arranca el combate.
+- **Se puede huir con normalidad**: no se toca nada de las reglas del combate. El vigía queda "gastado" hasta que el jugador **sale** de su zona, para que no te salte el combate una y otra vez si huyes.
+- **Bloque `sight` en `PMZ/trainers.json`**, por entrenador, editable en el PMZ Editor (pestaña Entrenadores, bloque "Vigía"):
+
+  ```json
+  "sight": { "enabled": true, "steps": 6, "stop": 1, "lock": true, "line": "¡Eh, tú!" }
+  ```
+
+  `enabled` por defecto `false` en todos los 60: instalar el plugin **no cambia nada** hasta que marques la casilla en algún entrenador.
+- **Frase propia para el acecho**: la de `line` es independiente de `dialogue.intro`. Si se deja vacía, el entrenador se acerca y combate callado, y al empezar el combate sale la frase de inicio de siempre (así no se repite dos veces). El editor lo explica en el propio campo.
+- **Robustez en la secuencia**: si el camino está tapado, reintenta 14 pasos y, si no puede, habla y combate desde donde esté en vez de quedarse colgado. Y el evento **se vuelve a buscar en cada frame** en vez de fiarse de la referencia guardada: si el evento se borra, cambia de página o se cambia de mapa a mitad del acercamiento, la secuencia se aborta limpia y el jugador queda desbloqueado. Un error en el tic se captura y se limpia el estado, para no dejar el mapa congelado.
+- **Editor**: bloque "Vigía" en el modal de cada entrenador (casilla, alcance, distancia de parada, bloqueo del jugador y frase), columna "Vigía" en la tabla con el alcance de un vistazo, y el bloque solo se escribe en el JSON si la casilla está marcada (no se ensucia el archivo de los que no lo usan).
+- **Tests**: 29 nuevos en `tests/trainersight.test.js` — el interception y que **sin `sight` no cambia nada**, que un proceso paralelo que re-ejecuta no duplica la vigía, los otros comandos de `PMZ_Battle` no se tocan, el sistema apagado, `cfg()` con valores raros, la detección en las 4 direcciones, a la espalda, fuera de línea, el alcance exacto, las paredes de por medio (y que la casilla pegada al jugador no bloquee), que gasta el turno y no repite hasta que sales, que se para a `stop` y mira al jugador, el orden frase→combate, que conserva `winSwitch` y demás parámetros del comando, el bloqueo del jugador, el camino tapado, el evento que desaparece a mitad y que leer todo **no modifica `trainers.json`**.
+- **Bug encontrado de paso** (por los tests): el plugin usaba `char.x` en vez de `char.x()`. En RPG Maker `x()` e `y()` son **métodos**, así que las distancias salían `NaN` y el entrenador se iba en diagonal hasta salirse del mapa. Corregido en los seis sitios.
+- **Suite**: 1559 tests (29 de `trainersight`). `tools/validate.js`: 0 errores.
+
+## v0.9.27 — Frases de entrenador (inicio, victoria, derrota) y un fallo real
+
+- **Nuevo plugin reversible `PMZ_TrainerLines.js`** — usa las tres frases que los entrenadores ya tenían en los datos y que el motor solo leía una.
+- **El dato ya estaba, a medias.** Los 60 entrenadores de `trainers.json` tienen `dialogue: { intro, win, lose }`. El motor solo leía `intro`; **`win` y `lose` no los leía nadie**: "Victoria!" y "Has sido derrotado..." están escritas a pelo en `PMZ_Battle.js`. Es decir, 120 frases escritas y guardadas que no se veían nunca.
+- **Fallo real: la lectura de `intro` no tenía guarda.** `PMZ_Battle.js` hacía `tData ? tData.dialogue.intro : 'Entrenador quiere luchar!'`. Si el entrenador no tiene `dialogue`, el `?.` no protege nada porque lo que falta es el objeto intermedio, y el combate revienta al empezar:
+  ```
+  TypeError: Cannot read properties of undefined (reading 'intro')
+  ```
+  Y el botón **"+ Nuevo" del PMZ Editor creaba exactamente un entrenador sin `dialogue`** (`{name, class, pokemon, money, badge}`): cualquier entrenador nuevo hecho desde el editor locking la batalla al usarlo. `tools/validate.js` solo lo avisaba por consola (`TRAINER X sin dialogue`), sin impedirlo.
+- **Qué hace el plugin**: envuelve `startBattle`, `updateVictory` y `updateDefeat` de `Scene_PMZ_Battle`, y nada más. Garantiza `dialogue` antes de que corra el original (para que no reviente), sustituye "Victoria!" por `dialogue.win` y "Has sido derrotado..." por `dialogue.lose`, y si falta alguna frase deja el texto del motor. Los mensajes de recompensa ("Ganaste $X!", "Recibiste la Medalla Y!") **no se tocan**: solo se sustituye el texto del paso que el motor ya dedicaba a "Victoria!". Ninguna máquina de estados cambia, así que quitar el plugin devuelve el comportamiento original.
+- **Parámetros**: `defaultIntro` (el texto que se usa cuando falta la frase de inicio, por defecto el mismo que ponía el motor) y `onlyTrainer` (que las frases de victoria/derrota no se apliquen en combates salvajes).
+- **Editor, pestaña "Entrenadores"**: el modal ahora tiene las tres frases (**Inicio del combate**, **Tras ganar**, **Tras perder**) con un aviso de que las usa `PMZ_TrainerLines.js`, más el campo **Sprite** que faltaba. Y **"+ Nuevo" crea un entrenador completo**: `id` calculado, `sprite`, `money` y `dialogue` con las tres frases ya presentes. Se avisa en el modal si un entrenador se queda sin Pokémon (entra en combate y pierde al instante).
+- **Columna "Frases" en la tabla**: `3/3` en verde, `2/3` en gris o `0/3` en rojo, para ver de un vistazo cuáles están sin escribir.
+- **Tests**: 18 nuevos en `tests/trainerlines.test.js`. Incluye el que **documenta el motivo del plugin**: comprueba que `PMZ_Battle.js` lee `dialogue.intro` y que **no** lee `dialogue.win` ni `dialogue.lose` (si algún día empieza a leerlos, ese test avisa de que el plugin sobra y hay que quitarlo para no escribir el texto dos veces). También el caso del crash: un entrenador sin `dialogue` no debe lanzar, el texto por defecto es configurable, las máquinas de estados de victoria y derrota avanzan igual, quitar el plugin deja "Victoria!" y "Has sido derrotado...", y leer las frases **no modifica `trainers.json` en memoria**.
+- **Suite**: 1530 tests (18 de `trainerlines`). `tools/validate.js`: 0 errores.
+
+## v0.9.26 — Obediencia configurable + pestaña "Medallas" en el editor
+
+- **Nuevo plugin reversible `PMZ_Obedience.js`** — la obediencia de niveles deja de ser fija. El motor ya traía el sistema completo (`PMZ.Badges.obeyCheck()` en `PMZ_Core.js`, llamado desde `PMZ_Battle.js` al elegir movimiento, con un 50% de que se rebele), pero **sin interruptor y sin límites propios**: el tope salía del *número* de medallas (`PMZ_Core.js` → `levelCap`), que ordenaba los `levelCap` de `badges.json` y cogía el que tocaba por posición.
+- **Bug real que esto arregla**: como `badges.json` mezcla Kanto + Johto + Hoenn (24 medallas) y sus `levelCap` van de 12 a 100, con **0 medallas el tope caía en 12**. Es decir, en una partida nueva, un salvaje de nivel 20 tenía un 50% de desobedecer en la primera batalla. La progresión real de Kanto da 12 → 15 → 18 → 20 → 20 → 20 → 20 → 25… pero el tope lo daba el *número* de medallas, no la medalla concreta.
+- **Nuevo bloque `obedience` en `PMZ/badges.json`**, junto a la lista de medallas (que el motor ya leía, así que no hizo falta tocar la lista de archivos del Core):
+  ```json
+  "obedience": { "enabled": true, "levelBase": 20, "levelPerBadge": 5, "levelMax": 100 }
+  ```
+  `tope = levelBase + levelPerBadge * medallas`, acotado a `levelMax`. Con los valores por defecto: 0 medallas → tope 20, 1 → 25, 2 → 30, y a partir de 16 → tope 100 (ya no hay rebelión porque topa con `levelMax`). `levelPerBadge: 0` da un tope fijo sin escalado.
+- **Conmutador en Opciones → General**: "Obediencia de niveles" ON/OFF, guardado con la partida (mismo patrón que `PMZ_DexOnCatch`). El valor con el que arranca se toma de `enabled` del JSON; una vez guardado, el interruptor del juego manda sobre el JSON. Se puede ocultar con el parámetro `option`.
+- **No toca `PMZ_Core.js` ni `PMZ_Battle.js`**: el plugin solo redefine `PMZ.Badges.obeyCheck` (guardando el original en `PMZ.Badges._obeyCheckEngine`) y añade un comando a `Window_Options`. El 50% de rebelión y el mensaje "no te obedece!" siguen siendo los del motor. Si quitas el plugin, la obediencia vuelve exactamente a la que era.
+- **Nuevo bloque en `PMZ/badges.json`** (retrocompatible: `PMZ.Badges.list()` sigue leyendo `data.badges`, y el bloque `obedience` es un hermano nuevo).
+- **Pestaña "Medallas" en `PMZ_Editor.html`** — el editor ya cargaba `badges.json` pero **no tenía forma de editarlo**: las 24 medallas eran inmutables desde la interfaz. Ahora:
+  - **Panel de obediencia**: activar/desactivar, tope base, cuánto sube por medalla y tope máximo, con una **vista previa en vivo** de los topes (`0 → Lv20`, `1 → Lv25`… `todas (24) → Lv100`) que se recalcula al cambiar cualquier campo. Botón "Valores por defecto" para volver a los del motor.
+  - **Tabla de las 24 medallas** con clave, nombre, líder, ciudad, tipo (desplegable de los 18 tipos), tope, MO (desplegable construido con los `hm: true` de `moves.json` **más** los que ya usaba el archivo, para no perder ninguno) y recompensa. Buscador, alta y borrado de medallas.
+  - La clave avisa antes de cambiarse: los entrenadores (`trainers.json` → `badge`) y las medallas ya conseguidas en la partida guardan la clave, así que renombrarla las descuadra.
+- **Tests**: 22 nuevos en `tests/obedience.test.js` — el bloque del JSON, la fórmula del tope (`levelBase + levelPerBadge × medallas`), `levelPerBadge: 0`, el acotado por `levelMax`, valores absurdos, obediencia sin el bloque (defaults), `enabled: false`, el interruptor de Opciones (presente, orden, `applyData`/`makeData`, el interruptor guardado mandando sobre el JSON, apagado en runtime) y un test que **deja por escrito el bug**: el `obeyCheck` original del motor da `false` para un nivel 20 con 0 medallas mientras el del plugin da `true`.
+- **Suite**: 1512 tests (22 de `obedience`). `tools/validate.js`: 0 errores.
+
+## v0.9.25 — Combate horizontal estilo EBDX (fase 1) + mochila + arreglos de UI
+
+- **Nuevo plugin `PMZ_BattleEBDX.js` (fase 1)** — combate horizontal estilo EBDX/Essentials sobre el motor de PMZ. **Es reversible**: si no esta cargado, o con el parametro `enabled` en No, el combate queda exactamente igual que antes (con sus ventanas de PS nativas).
+  - **Fondo horizontal**: `battlebgField` + las plataformas del enemigo y del jugador (`enemybaseFieldGrass` / `playerbaseFieldGrass`) desde `img/Battlebacks/`.
+  - **Cajas de datos EBDX** (`battleFoeBoxS/D`, `battlePlayerBoxS/D`) con nombre, nivel, simbolo de genero, icono de estado o los dos iconos de tipo, barra de PS animada que cambia de color por zona (verde >1/2, amarillo >1/4, rojo), barra de EXP e icono de ball. Las ventanas de PS nativas se ocultan (parametro `hideNativeHp`).
+  - Las medidas **no son estimadas**: se midieron decodificando los PNG del arte. La ranura de la barra de PS esta en `y=40` (2 px de sombra + 4 px de color, igual que el `fill_rect` del Ruby), con `x=116` en la caja del enemigo y `x=134` en la del jugador; la de EXP en `y=76`, `x=38`, 195 px de ancho. `types_ico.png` son 19 celdas de 24x28 en el orden Normal, Lucha, Volador, Veneno, Tierra, Roca, Bicho, Fantasma, Acero, ???, Fuego, Agua, Planta, Electrico, Psiquico, Hielo, Dragon, Siniestro, Hada; `battleStatuses.png` son 6 filas de 44x16.
+  - 35 tests nuevos (`battle_ebdx`) que **decodifican los PNG y comprueban que las barras caen dentro de la ranura real del arte**, que los atlas encajan, los colores por zona, la animacion, el montaje y que un fallo al sincronizar no rompe la batalla.
+  - **Bug real encontrado al testear**: el primer `update()` de la caja se comia un cambio de vida sin repintar (el valor mostrado se inicializaba en `null` y se fijaba al nuevo objetivo, dejando la barra congelada en el valor viejo). Ahora se inicializa en `setBattler()`.
+  - Queda pendiente (fases 2 y 3): menus de comandos y de movimientos con los atlas `battleCommand`/`battleFight`, animacion de ball, `battleShadow`, `battleLineup` y la caja de mensaje.
+
+- **`PMZ_BagLayout.js` v2.1.0 (mochila estilo Essentials)** — ajustes de maquetación, fuente y selector:
+  - **La lista ya no se dibuja encima de la barra de título**: venía con `listY: 8` mientras el panel blanco del arte empieza en 61, así que la primera fila caía fuera. Ahora `listY: 61`, `rowH: 30` (7 filas = 210 px, caben justas) y `listX: 192` alineado al borde interior del panel.
+  - **Icono de fila y selector encajados**: el icono iba centrado a `+12` con 24 px y el texto en `+26` (se rozaban); ahora hay parámetros propios `iconX` (15) e `iconSize` (26), y el texto arranca en `listX + iconX + iconSize + 6`. El resaltado `bagSel` ya no se sale de la esquina: su margen es `cursorPad` (2 px) en vez de los 4 fijos de antes, y su ancho se deriva de ese margen.
+  - **La fuente es la del resto del juego**: el plugin multiplicaba el tamaño por `H/384`, y a 816x624 salían 32 px de lista (el juego usa 26 px fijos de `$dataSystem.advanced.fontSize`). Nuevo parámetro `fontScale`: `fijo` (por defecto, px de pantalla como el resto) o `diseno` (el comportamiento anterior). Además la familia ahora sale de `$gameSystem.mainFontFace()` y, si eso falla, de la misma cadena que usan las ventanas (`rmmz-mainfont, <fallbackFonts>`) en vez de caer en un `sans-serif` suelto.
+  - **La barra de scroll sigue a las filas**: su recorrido se deriva de `listY`/`rowH` en lugar de valores sueltos que ya no correspondían.
+  - 16 tests nuevos (`baglayout`) que montan la escena con stubs y miden de verdad: la lista dentro del panel, el hueco icono/texto, el margen del selector, el tamaño y la familia de la fuente, y el recorrido de la barra. Detectan los tres fallos anteriores si se deshacen.
+- (histórico) **Nuevo plugin `PMZ_BagLayout.js`**: reordena la mochila. Las divisiones (Todos, Bolas, Medicina, Bayas, Equipar, Campo, TMs, Evol, Otros) pasan de ser una fila horizontal a una **columna vertical a la izquierda** que nunca se oculta (siempre se ve en que seccion estas), y la **lista de objetos va a la derecha ocupando todo el alto** desde el titulo `MOCHILA` hasta abajo. Ademas los objetos se **agrupan por seccion** (en el orden de las divisiones) y por nombre dentro de cada seccion. Cancelar en la lista devuelve el control a la columna; cancelar en la columna sale. Todo configurable por parametros (`columnWidth`, `columnPosition`, `rowHeight`, `groupBySection`, `showSectionTitle`).
+- **Causa del desorden original de la mochila**: `Window_PMZ_BagFilter.initialize(x, y)` se apoyaba en el parche de compatibilidad MV de `PMZ_Core`, que al no recibir alto construye la ventana con `Graphics.boxHeight`, asi que la ventana de filtros ocupaba la **pantalla entera** y se comia la lista de objetos. `PMZ_BagLayout` la reconstruye en estilo MZ (`Rectangle`) con el alto que toca.
+- **Removido el plugin visual `PMZ_BagUI.js`**: aunque el código y la entrada en `plugins.js` eran correctos, el gestor de complementos del editor (RPGMZ 1.1.1) no lo listaba — el editor solo muestra lo que se añade por su propio diálogo (doble clic en un hueco vacío → desplegable "Nombre"), e ignora/sobrescribe las entradas que se editan a mano en `js/plugins.js`. Se elimina por completo: entrada en `plugins.js`, archivo y `tests/bagui.test.js`. La mochila vuelve a su aspecto original por defecto. Las imágenes de `img/pictures/Bag/` se conservan en el proyecto por si se quieren usar a futuro.
+- **Fix congelamiento del menú de equipo**: al pulsar un botón, `processOk` desactiva la ventana de comandos *antes* de llamar al handler, así que varios rechazos (`playBuzzer(); return;`) dejaban el menú **sin ninguna ventana activa**: juego congelado, sin error en consola y sin salida. Afectaba a *Equipar* (sin objetos equipables) y *Resumen* (huevo). Ahora `_bounce()` y `_ensureAnyWindowActive()` devuelven siempre el control.
+- **Fix ventana Sí/No congelada** (batalla): la escena actualizaba a mano una lista de ventanas y las de Sí/No no estaban, así que no procesaban entrada. Afectaba también al prompt de captura. Además se recoloca la ventana alineada con la caja de mensaje (antes la tapaba) y se agranda para que el texto no salga recortado.
+- **Pokedex**: la ficha ya no se desplaza con la imagen clavada arriba; el "lugar de encuentro" registra el mapa real donde se vio/capturó cada especie.
+- **Tests**: suite en **1392** (35 de `battle_ebdx`, 16 de `baglayout`, que montan el plugin con stubs de `Window_Command`/`Window_Selectable`/`Scene_PMZ_Bag` y comprueban geometria, nombres de seccion, orden de agrupacion y que la columna no se oculte), `tools/validate.js` con 0 errores. `validate.js` contrasta además los datos contra el motor y avisa de habilidades y movimientos con efectos no implementados (antes fallaban en silencio).
+
+## v0.9.23 — Generación 4 completa (Sinnoh)
+
+- **107 especies nuevas** (Turtwig → Arceus; ids 387-493) en `PMZ/pokemon.json` (ahora 493 especies): stats base, tipos, habilidades, movimientos por nivel, grupos huevo, ratio, tasa de captura, curva de experiencia, EVs y descripciones.
+- **93 movimientos nuevos**: aquajet, avalanche, bulletpunch, crosspoison, drainpunch, firefang/icefang, forcepalm, flareblitz, gunkshot, headsmash, powerwhip, psychocut, rockclimb, seedbomb, shadowclaw, shadowforce, shadowsneak, suckerpunch, thunderfang, woodhammer, xscissor, zenheadbutt, uturn, gyroball, magnetbomb, bravebird, darkpulse, discharge, dracometeor, dragonpulse, earthpower, energyball, flashcannon, grassknot, spacialrend, aurasphere, bugbuzz, chargebeam, magmastorm, lavalplume, focusblast, leafstorm, seedflare, psychoboost, judgment, roaroftime, mirrorshot, vacuumwave, rockpolish, stealthrock, trickroom, tailwind, magnetrise, aquaring, defog, etc.
+- **15 habilidades nuevas**: aftermath, baddreams, flowergift, heatproof, honeygather, klutz, motordrive, multitype, poisonheal, slowstart, snowwarning, solidrock, stormdrain, unburden, unaware.
+- **7 objetos nuevos**: icestone, protector, electirizer, magmarizer, reapercloth, razorclaw, razorfang.
+- **Evoluciones de Gen 4 a especies existentes** vía `patch_existing.js`: Eevee→Leafeon (leafstone) y →Glaceon (icestone), Magneton→Magnezone y Nosepass→Probopass (nivel 30), Kirlia→Gallade (dawnstone), Roselia→Roserade, Snorunt→Froslass, Togetic→Togekiss, Dusclops→Dusknoir, Porygon2→Porygon-Z, Aipom→Ambipom, Lickitung→Lickilicky, Rhydon→Rhyperior, Tangela→Tangrowth, Electabuzz→Electivire, Magmar→Magmortar, Swinub→Mamoswine, Sneasel→Weavile, Murkrow→Honchkrow, Misdreavus→Mismagius, Gligar→Gliscor, Yanma→Yanmega.
+- **8 zonas de encuentro Sinnoh** en `encounters.json` (36 zonas en total): pasto temprano/medio/tardío, pasto nevado, cueva, cueva con agua, surf y pesca, con etiquetas legibles en la Pokédex (`zoneLabel`).
+- **Generador `tools/gen4/`**: `merge.js` (DSL con validación cruzada de movimientos/habilidades/especies/evoluciones/encounters e ids; reescribe los JSON con indent 2 y pokemon ordenado por id), `moves_new.js`, `abilities_new.js`, `items_new.js`, `patch_existing.js`, `pokemon_1..4.js`, `encounters_sinnoh.js` y `types_map.js`.
+- **Tests**: suite ampliada a **1234** (era 1091). `tools/validate.js`: 0 errores. Los fixes de la ficha llevan 15 tests reales (`dexpage_render`) que cargan `PMZ_Menu.js` con stubs de ventana/bitmap que registran cada `blt`/`fillRect`, más 8 de guarda de fuente (`dexpage_scroll`).
+- **Fix ficha de la Pokédex (scroll)**: el sprite del Pokémon y las insignias de tipo se dibujaban con coordenadas crudas sobre `window.contents`, sin descontar el desplazamiento, así que al bajar por la ficha se quedaban **clavados arriba tapando los datos**. Ahora pasan por `_drawIcon()` / `_drawTypeBadge()`, que aplican el mismo `- this._scroll` y el mismo descarte fuera de ventana que el texto.
+- **Fix insignias de tipo**: `PMZ.Utils.drawTypeBadge()` pintaba un rectángulo de color plano si la imagen del tipo no había cargado y **nunca se repintaba** (se quedaba así para siempre). Ahora acepta un `onReady` y avisa cuando la imagen queda lista.
+- **Lugar de encuentro real**: la Pokédex registra el **nombre interno del mapa** (`MapInfos.json`) donde se vio o capturó cada especie y lo muestra como "Visto en: Pueblo Gruta" en la sección *Dónde aparece*. Es dato real de la partida (no una etiqueta de zona), y las zonas estáticas (Pasto, Cueva, Pesca) se siguen mostrando igual. Se guarda en el save.
+
+## v0.9.22 — Pokédex: nueva entrada al capturar
+
+- **Al capturar una especie NUEVA** (que aún no tenías capturada) la Pokédex se abre automáticamente en la ficha de ese Pokémon: panel con sprite, tipos, stats, habilidades, evolución, datos, descripción y "Dónde aparece", con footer de "NUEVA ENTRADA EN LA POKEDEX". Pulsa ESC y la batalla termina con normalidad ("Victoria!"). Las re-capturas de especies ya registradas NO abren la ventana.
+- **Configurable en Opciones**: nuevo conmutador "Pokédex: Info al capturar (nuevo)" (ON por defecto; OFF y capturas como antes). Se guarda en el save.
+- Implementado como plugin **reversible** `PMZ_DexOnCatch.js` (parches con guards, no toca archivos base). +12 tests (1091 en total).
+
+## v0.9.21 — Pokédex con página completa (estilo juegos)
+
+### Página de detalles completa (`Scene_PMZ_Pokedex` rediseñado)
+- **Lista mejorada**: 1 columna compacta (icono, marcador ★ capturado / ● visto / ○ no visto, número y nombre), filas de 32px y salto con RE PÁG (10 especies). Corregido el `colSpacing` real de MZ (el `spacing()` de MV es código muerto) que dejaba las celdas a 2 columnas demasiado estrechas.
+- **Vista completa al pulsar OK** (y navegación ◀ ▶ entre especies consecutivas desde la ficha):
+  - Panel con **gran icono** (120px) sobre fondo, número de Pokédex bajo el sprite.
+  - Nombre grande + estado Capturado/Visto + **badges de tipo**.
+  - **Stats base** con barras proporcionales (PS /255, resto /180) coloreadas por rango (verde/ámbar/rojo).
+  - **Habilidades** (nombres legibles desde `abilities.json`).
+  - **Cadena evolutiva**: "Evoluciona a: Ivysaur — Nivel 16" y pre-evolución ("Viene de: Bulbasaur"), con método legible (nivel/piedra/intercambio/felicidad/objeto/movimiento).
+  - **Datos**: grupo huevo (traducido: Monstruo, Campo...), crecimiento, género (♂ %, solo macho/hembra, sin género), tasa de captura y EVs que otorga al derrotarlo.
+  - **Descripción** de `pokemon.json` con ajuste de línea (word-wrap). Las especies sin descripción propia muestran siempre una **genérica** generada (nombre + tipos), así toda la Pokédex tiene texto.
+  - **Distribución**: "Dónde aparece" con las zonas de `encounters.json` (ej: `· Ruta 2 — Pasto | Lv 2-4`) deduplicadas; si no aparece en estado salvaje muestra el aviso.
+- **Tipografía sin solapes**: cada texto usa un tamaño de fuente explícito (15/16/17/18/26px según el rol) y filas con alto acorde (≥1.25× la fuente); el cuerpo ya no se dibuja con la fuente por defecto de 28px que pisaba las líneas.
+- **Más fluidez al entrar**: al abrir la Pokédex y al cambiar de especie se **precargan en segundo plano** los iconos cercanos (visible ±8), y el panel del sprite muestra un placeholder `···` mientras llega su icono (imágenes asíncronas), eliminando la sensación de "se queda congelado".
+- **La lista ya no aparece vacía al abrir**: MZ solo pinta los ítems de un `Window_Selectable` cuando el scroll cambia de bloque (`paint()`), así que la lista se veía en blanco hasta scrollear hasta el final y volver. Ahora la lista se pinta explícitamente al crearse (`refresh()` + `select(0)`) y también al resolverse la carga pendiente de datos.
+- **Icono e imagen nunca se quedan fijos**: `PMZ.Icons.drawIcon` ahora respeta `onReady`. El icono grande de la ficha se repinta solo entero cuando su imagen termina de cargar (solo si sigue en la misma especie), y cada fila de la lista se redibuja individualmente (`redrawItem`) en vez de acumular iconos asíncronos de otra especie o dejar el placeholder/cargar fijo. Con esto, el icono antiguo de otra especie no puede quedar pegado tras navegar ◀ ▶.
+- **Scroll** de la ficha (▲▼) cuando el contenido supera el alto; **ESC** vuelve a la lista; barra de **footer** con ayudas de control según el modo.
+- Especies sin ver muestran "???" / "Aun no has visto este Pokemon."
+
+### Helpers de presentación añadidos a `PMZ.Pokedex` (testeables, sin UI)
+`zoneLabel`, `genderLabel`, `eggLabel`, `expLabel`, `evYieldText`, `evoSummary` y `areaLines` (distribución formateada y sin duplicados). El Scene solo dibuja; la lógica de etiquetas/áreas queda en el módulo de datos.
+
+### Tests
+- Suite ampliada a **1078 tests** (era 1071): +7 en `tests/pokedex.test.js` cubriendo `zoneLabel`, `evoSummary`, `genderLabel`, `eggLabel/expLabel`, `evYieldText`, `areaLines` (formato + dedup + legendarios sin zona) y la cobertura de `registerAllSeen`.
+
+## v0.9.20 — Confirmación de evolución (Sí/No) + fixes runtime
+
+### Nueva feature: preguntar antes de evolucionar
+- Cuando un Pokémon sube de nivel o gana EVs en batalla y está por evolucionar, **ya no evoluciona automáticamente**: la escena de victoria muestra *"X va a evolucionar en Y. ¿Evolucionar?"* con Sí/No (reusando `Window_PMZ_YesNo`).
+- **Sí** → evoluciona, se registra la especie en la Pokédex y muestra *"¡X evolucionó en Y!"*.
+- **No / B** → el Pokémon conserva su especie (*"X no evolucionó."*).
+- Si varios Pokémon evolucionan en la misma batalla, el prompt se muestra en cadena, uno por uno.
+- Implementación:
+  - `PMZ.Evolution` gana cola pendiente (`requestEvolution` / `takePendingEvolutions`) en `PMZ_PokeUtiliti.js`.
+  - `gainExp` / `gainEVs` (`PMZ_GamePokemon.js`) ya no llaman `evolve` directo: encolan la evolución.
+  - `PMZ.BattleCore.distributeVictoryExp` expone `out.pendingEvolutions` y ya no anuncia "Evoluciono!" en el mensaje de EXP.
+  - `PMZ_Battle.js`: nueva fase de victoria `1.8` (prompt Si/No) → `1.9` (encadena con el aprendizaje de movimientos o la victoria).
+- **Piedras de evolución y Rare Candy siguen evolucionando al instante** (uso deliberado del ítem desde el menú).
+
+### Bugfixes runtime (navegador / copia publicada)
+- **`PMZ.Encounter` undefined al caminar** (crash en `addStep`): guard condicional en el hook de pasos (`PMZ_Core.js`).
+- **Menú de título congelado — `TypeError: can't access property "clamp"`**: `Game_System.windowOpacity()` devolvía `undefined` porque `System.json` no traía `advanced.windowOpacity`. Fix: campo añadido a `data/System.json` + guard en `Game_System.prototype.windowOpacity` que devuelve 255 si el valor no es numérico.
+- **Fondo del título negro**: `Scene_Base.scaleSprite` dividía por `bitmap.width` antes de que la imagen cargara (816/0 = Infinity → sprite invisible). Ahora `Scene_Title.createBackground` espera `addLoadListener` para ajustar y el scale volador preserva 1 si la imagen aún no tiene dimensiones.
+- **Auto-reparación si `PMZ_PokeUtiliti.js` no carga** (`PMZ.Pokedex`/`PMZ.Encounter` undefined → crash del menú): `PMZ.Engine` instala stubs seguros (pokedex vacía, encounter inerte) y reintenta cargar el script en `Scene_Boot.start`. Nota: la causa raíz es la caché/orden de carga en la copia exportada; el auto-repair mitiga el síntoma en cualquier build que contenga este `PMZ_Core.js`.
+- Todos los fixes van con guards `typeof ... !== 'undefined'` para no romper los tests de Node (no hay `Game_System`/`Scene_Title`/`Bitmap` fuera del navegador).
+
+### Tests
+- Suite ampliada a **1071 tests** (era 1056): +11 en `tests/core_defense.test.js` (regresión runtime: Encounter guard, windowOpacity, scale infinity, auto-repair) y +4 en `tests/evolution_prompt.test.js` (cola encola/drena, `distributeVictoryExp` expone pendientes sin evolucionar, sin-evolución, no-evolución sin confirmar). El test de gameplay que asumía evolución instantánea se actualizó al nuevo flujo.
 
 ## v0.9.19 — BattleUI2 Config-driven (UI de combate personalizada)
 
@@ -365,6 +676,7 @@ PMZ_Menu.js        → Menú de equipo, resumen 5 pestañas, mochila, centro,
   - **Pokémon que nunca salieron al campo**: 0 EXP
   - **EVs**: solo el killer recibe EVs
   - **Level-ups múltiples**: si varios participantes suben de nivel y aprenden movimientos, la escena `Scene_PMZ_MoveLearn` se abre secuencialmente para cada uno (queue unificado `_pendingMoveLearns`)
+  - **Confirmación de evolución (v0.9.20)**: si un Pokémon sube de nivel o gana EVs y está por evolucionar, la victoria muestra *"X va a evolucionar en Y. ¿Evolucionar?"* (Sí/No). Solo evoluciona si el jugador acepta; si dice que No, conserva su especie. Los que aceptan se registran en la Pokédex
 - **Battle result switches**: los plugin commands de batalla (`startBattle`, `startTrainer`, `startDoubleWild`, `startDoubleTrainer`, `wildEncounterList`) aceptan args `winSwitch`/`loseSwitch`/`fleeSwitch`/`catchSwitch`/`defeatSwitch`/`defeatTarget` para prender switches de MZ según el resultado
   - `winSwitch` ON si ganas
   - `loseSwitch` ON si pierdes
@@ -425,8 +737,7 @@ PMZ_Menu.js        → Menú de equipo, resumen 5 pestañas, mochila, centro,
 - Tienda (comprar/vender)
 - **Tienda personalizada** (`openCustomShop`): precios y stock individuales por objeto, persistencia en `$gamePMZ._shopBought`
 - **PC con cajas** (`Scene_PMZ_PC`): navegación de cajas (◀ ▶), 24 cajas, depositar/retirar/soltar/renombrar, lista con ID + nombre + Lv + tipos. Solo accesible por plugin command, NO en menú principal.
-- **Pokédex mejorada**: búsqueda por nombre, lista de áreas donde aparece cada especie
-  - **Icono al lado del número**: cada entrada muestra el icono del Pokémon (28x28 en lista, 64x64 en detalle)
+- **Pokédex (v0.9.21 página completa)**: lista con icono + marcador + nº + nombre, y ficha estilo juegos con gran icono, tipos, stats base con barras, habilidades, cadena evolutiva, datos (huevo/crecimiento/género/captura/EVs), descripción con word-wrap (con fallback genérico para que siempre haya texto) y sección "Dónde aparece" (distribución por zonas). Navegación ◀ ▶ entre especies, ▲ ▼ scroll de la ficha, RE PÁG salto, ESC volver. El dibujado lista/página está aislado en try/catch (un error de datos no puede congelar el juego), el Scene se reconstruye solo si abre antes de que acabe de cargar `PMZ/*.json`, se precargan en segundo plano los iconos cercanos y la lista se pinta al abrir (MZ solo pintaba los ítems al cambiar de bloque de scroll), por lo que ya no aparece vacía ni con la imagen/tipo pegados al navegar.
   - **Detección automática**: marca especies como "Visto" al iniciar combate contra ellas (wild y trainer) y como "Capturado" al capturarlas
   - **Marcadores visuales**: ★ dorado (capturado), ● azul (visto), ○ gris (no visto)
 - **Tarjeta Entrenador rediseñada**: grid 4×2 de medallas, cada una con nombre + líder del gimnasio. Las obtenidas en dorado, las faltantes como `???`. Contador `MEDALLAS X/8`
@@ -484,6 +795,7 @@ PMZ_Menu.js        → Menú de equipo, resumen 5 pestañas, mochila, centro,
 - **Modo evolución por estadísticas** (configurable `"evolutionMode": "stats"`):
   - El Pokémon evoluciona cuando TODAS sus stats alcanzan el punto medio entre su especie base y la evolución
   - El nivel se oculta de toda la interfaz
+- **Confirmación antes de evolucionar** (v0.9.20): por nivel/EVs en batalla se pregunta Sí/No antes de evolucionar; por piedra/caramelo la evolución es instantánea (uso explícito del ítem)
 - Subida de nivel con re-aprendizaje de movimientos
 - **Olvidar movimiento al aprender**: cuando un Pokémon aprende un nuevo movimiento y ya tiene 4 (límite de `battleMovesLimit`), el sistema abre `Scene_PMZ_MoveLearn` para que el jugador elija cuál olvidar (o cancele para no aprender el nuevo)
 

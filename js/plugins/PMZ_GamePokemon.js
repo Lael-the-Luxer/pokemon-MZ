@@ -52,13 +52,20 @@ Game_Pokemon.prototype.initialize = function(speciesKey, level) {
     this.shiny = false;
     this.happiness = 70;
     this.heldItems = [];
+    var possibleAbilities = base.abilities || [];
+    this.ability = possibleAbilities[Math.floor(Math.random() * possibleAbilities.length)] || possibleAbilities[0] || null;
 
     this.calculateStats();
     this.assignMoves();
 
     this.currentHp = this.maxHp;
-    this.exp = this.calcExp(level, base.expRate);
-    this.expToNext = this.calcExp(level + 1, base.expRate) - this.exp;
+    // `exp` es la EXP acumulada DENTRO del nivel actual (0 al subir de nivel);
+    // `expToNext` es la que falta para el siguiente nivel. Antes aqui se
+    // guardaba el total acumulado (calcExp), pero gainExp descuenta niveles:
+    // al crear con un total ya superado, la primera batalla encadenaba subidas
+    // de nivel gratis (a Lv40, ~10 niveles de golpe).
+    this.exp = 0;
+    this.expToNext = this.calcExp(level + 1, base.expRate) - this.calcExp(level, base.expRate);
 };
 
 // ----------------------------------------------------------------------------
@@ -123,6 +130,13 @@ Game_Pokemon.prototype.getGender = function() {
 Game_Pokemon.prototype.calculateStats = function(base) {
     base = base || PMZ.Data.pokemon(this.species);
     if (!base) return;
+    // Recalcular stats (subida de nivel, EV, evolucion) parte de los valores
+    // base: si una Mega/Primal estaba activa, hay que deshacerla antes para no
+    // dejar sus boosts mezclados con los nuevos stats ni los PS por encima.
+    if (this._activeMechanics && typeof PMZ !== 'undefined' && PMZ.Battle &&
+        PMZ.Battle.Mechanics && PMZ.Battle.Mechanics.clearAll) {
+        PMZ.Battle.Mechanics.clearAll(this);
+    }
     var stats = ['hp', 'attack', 'defense', 'spAttack', 'spDefense', 'speed'];
 
     stats.forEach(function(stat) {
@@ -139,6 +153,7 @@ Game_Pokemon.prototype.calculateStats = function(base) {
     }, this);
 
     this.maxHp = this.hp;
+    if (this.currentHp > this.maxHp) this.currentHp = this.maxHp;
 };
 
 // ----------------------------------------------------------------------------
@@ -273,6 +288,22 @@ Game_Pokemon.prototype._pushMove = function(moveKey, moveData) {
     });
 };
 
+// MO / MO complete unlock: aprende tambien si el Pokemon no podria aprenderlo
+// por especie. Si tiene los 4 slots, sustituye el ultimo movimiento, nunca
+// duplica. No toca PP de movimientos ya aprendidos.
+Game_Pokemon.prototype.forceTeachMove = function(moveKey) {
+    if (!moveKey) return false;
+    if (!this.moves) this.moves = [];
+    for (var i = 0; i < this.moves.length; i++) {
+        if (this.moves[i] && this.moves[i].key === moveKey) return false;
+    }
+    var moveData = PMZ.Data.move(moveKey); if (!moveData) return false;
+    var limit = Game_Pokemon.moveLimit();
+    if (this.moves.length >= limit && limit > 0) this.moves.pop();
+    this._pushMove(moveKey, moveData);
+    return true;
+};
+
 Game_Pokemon.prototype.teachMove = function(moveKey) {
     if (!this.species || !moveKey) return { success: false, msg: 'Invalid' };
     if (!this.canLearn(moveKey)) return { success: false, msg: this.name + ' no puede aprender este movimiento.' };
@@ -365,11 +396,15 @@ Game_Pokemon.prototype.calcExp = function(level, rate) {
         'fast': Math.floor(4 * lv3 / 5),
         'medium': Math.floor(lv3),
         'slow': Math.floor(5 * lv3 / 4),
-        'medium_slow': Math.floor(6 * lv3 / 5 - 15 * lv2 + 100 * level - 140),
-        'erratic': 0,
-        'fluctuating': 0
+        // medium_slow da negativo por debajo del nivel 2 (la formula oficial
+        // se queda en 0): sin el corte, expToNext del nivel 1 salia negativa.
+        'medium_slow': Math.max(0, Math.floor(6 * lv3 / 5 - 15 * lv2 + 100 * level - 140))
     };
-    return rates[rate] || rates['medium'];
+    // erratic y fluctuating no estan implementados (ninguna especie del proyecto
+    // las usa); cualquier tasa desconocida cae en medium. Se comprueba con
+    // hasOwnProperty porque medium_slow vale 0 en el nivel 1 y `||` lo tiraria.
+    if (!Object.prototype.hasOwnProperty.call(rates, rate)) rate = 'medium';
+    return rates[rate];
 };
 
 Game_Pokemon.prototype.heal = function() {
@@ -400,7 +435,7 @@ Game_Pokemon.prototype.gainEVs = function(defeatedSpecies) {
     if (PMZ.Config.isStatEvolution()) {
         var evo = PMZ.Evolution.checkAll(this);
         if (evo) {
-            PMZ.Evolution.evolve(this, evo);
+            PMZ.Evolution.requestEvolution(this, evo);
         }
     }
 };
@@ -429,10 +464,14 @@ Game_Pokemon.prototype.gainExp = function(amount) {
             if (learnResult.pending.length > 0) result.pendingMoves = result.pendingMoves.concat(learnResult.pending);
             var evo = PMZ.Evolution.checkAll(this);
             if (evo) {
-                PMZ.Evolution.evolve(this, evo);
-                base = PMZ.Data.pokemon(this.species);
+                // Se encola como mucho una vez por pokemon: mientras no se
+                // aplique, la especie sigue siendo la anterior y cada nivel
+                // por encima del umbral anadiria otra copia del mismo aviso.
+                // Antes el bucle se cortaba aqui y toda la EXP sobrante se
+                // aplicaba en la batalla siguiente: el pokemon subia varios
+                // niveles justo despues de evolucionar.
+                if (!PMZ.Evolution.isQueued(this)) PMZ.Evolution.requestEvolution(this, evo);
                 result.evolved = true;
-                break;
             }
         }
     }
@@ -446,6 +485,14 @@ Game_Pokemon.prototype.gainExp = function(amount) {
 Game_Pokemon.rehydrate = function(obj) {
     if (obj && typeof obj === 'object' && !(obj instanceof Game_Pokemon)) {
         Object.setPrototypeOf(obj, Game_Pokemon.prototype);
+    }
+    // Saves antiguos: `exp` guardaba el total acumulado (calcExp(level)), que
+    // con la semantica actual de "progreso dentro del nivel" dispararia subidas
+    // de nivel gratis en la primera batalla. Se reinicia solo en ese caso.
+    if (obj && obj.exp >= obj.expToNext && obj.expToNext > 0 && obj.level > 0) {
+        var base = (typeof PMZ !== 'undefined' && PMZ.Data) ? PMZ.Data.pokemon(obj.species) : null;
+        var total = obj.calcExp(obj.level, base ? base.expRate : 'medium');
+        if (obj.exp >= total) obj.exp = 0;
     }
     return obj;
 };

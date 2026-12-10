@@ -1513,6 +1513,15 @@ Scene_PMZ_Battle.prototype.update = function() {
         if (this._recentWindow === this._targetWindow) { this._recentWindow = null; }
         else { try { this._targetWindow.update(); } catch (e) { console.error('[PMZ] targetWindow update:', e.message); } }
     }
+    // Ventanas de Si/No (evolucion y captura). SIN esto no recibian entrada y
+    // el juego se quedaba congelado con el prompt en pantalla: la escena solo
+    // actualiza las ventanas listadas arriba una a una.
+    if (this._evoYesNoWindow && this._evoYesNoWindow.visible) {
+        try { this._evoYesNoWindow.update(); } catch (e) { console.error('[PMZ] evoYesNo update:', e.message); }
+    }
+    if (this._captureYesNoWindow && this._captureYesNoWindow.visible) {
+        try { this._captureYesNoWindow.update(); } catch (e) { console.error('[PMZ] captureYesNo update:', e.message); }
+    }
     if (this._currentAnimation) this._currentAnimation.update();
     if (this._tweens || this._fxSprites) this._advanceFX();
 
@@ -1537,6 +1546,7 @@ Scene_PMZ_Battle.prototype.update = function() {
         case 'subMenu': break;
         case 'playerTargetSelect': this.updatePlayerTargetSelect(); break;
         case 'executeQueue': this.updateExecuteQueue(); break;
+        case 'queueMessage': this.updateQueueMessage(); break;
         case 'playerAttack': this.updatePlayerAttack(); break;
         case 'opponentAttack': this.updateOpponentAttack(); break;
         case 'capture': this.updateCapture(); break;
@@ -1794,43 +1804,330 @@ Scene_PMZ_Battle.prototype._buildActionQueue = function() {
     this._actionIndex = 0;
 };
 
-Scene_PMZ_Battle.prototype._executeNextAction = function() {
-    if (this._actionIndex >= this._actionQueue.length) {
-        // Queue done, end-of-turn
-        this._state = 'playerCommand';
-        this._actionQueue = null;
-        this._actionIndex = 0;
-        this._playerAction = null;
-        this._playerTarget = null;
-        this._playerAction2 = null;
-        this._playerTarget2 = null;
-        this._enemyAction = null;
-        this._enemyAction2 = null;
-        this._currentAttacker = null;
-        this._currentTarget = null;
+Scene_PMZ_Battle.prototype._clearQueue = function() {
+    this._actionQueue = null;
+    this._actionIndex = 0;
+    this._playerAction = null;
+    this._playerTarget = null;
+    this._playerAction2 = null;
+    this._playerTarget2 = null;
+    this._enemyAction = null;
+    this._enemyAction2 = null;
+    this._currentAttacker = null;
+    this._currentTarget = null;
+    this._enemyMoveData = null;
+};
+
+// Tras una accion que no llega a golpear (estado/confusion/sin PP), reanuda la
+// cola si existe o vuelve al menu de comandos.
+Scene_PMZ_Battle.prototype._resumeAfterSkippedAction = function() {
+    if (this._actionQueue) {
+        this._state = 'executeQueue';
         this._waitCount = 10;
-        return;
+    } else {
+        this._state = 'playerCommand';
     }
-    var action = this._actionQueue[this._actionIndex];
-    this._actionIndex++;
-    if (!action || !action.attacker || PMZ.Pokemon.isFainted(action.attacker)) {
+};
+
+// Muestra un mensaje durante la ejecucion de la cola (carga/recarga) y vuelve
+// a ella al terminar. Evita tener que anadir una rama por accion.
+Scene_PMZ_Battle.prototype._showQueueMessage = function(text, wait) {
+    this._msgWindow.setText(text);
+    this._waitCount = wait || 40;
+    this._state = 'queueMessage';
+};
+
+Scene_PMZ_Battle.prototype.updateQueueMessage = function() {
+    this._state = 'executeQueue';
+    this._waitCount = 5;
+};
+
+Scene_PMZ_Battle.prototype._executeNextAction = function() {
+    if (!this._actionQueue) {
+        // Red de seguridad: se entro en executeQueue sin cola (p. ej. tras un
+        // relevo). Volver al menu en vez de fallar.
+        this._state = 'playerCommand';
         this._waitCount = 5;
         return;
+    }
+    if (this._actionIndex >= this._actionQueue.length) {
+        // Cola terminada: limpiar y resolver fin de turno
+        this._clearQueue();
+        if (this.allEnemiesFainted()) {
+            this._state = 'victory';
+            this._waitCount = 20;
+            return;
+        }
+        this._runEndOfTurnEffects();
+        return;
+    }
+    var queuedAction = this._actionQueue[this._actionIndex];
+    this._actionIndex++;
+    if (!queuedAction || !queuedAction.attacker || !queuedAction.move || PMZ.Pokemon.isFainted(queuedAction.attacker)) {
+        this._waitCount = 5;
+        return;
+    }
+    var action = Object.assign({}, queuedAction);
+    var originalMove = action.move;
+    var execMove = originalMove;
+    var ppMove = originalMove;
+    var originalMoveData = PMZ.Data.move(originalMove.key) || originalMove;
+    var originalEffectType = PMZ.Effects.getType(originalMoveData.effect || originalMove.effect);
+    var attacker = action.attacker;
+    if (PMZ.Abilities.syncMultitype) {
+        PMZ.Abilities.syncMultitype(attacker);
+        if (action.target) PMZ.Abilities.syncMultitype(action.target);
+    }
+
+    // Truant pierde un turno entero cada dos acciones.
+    if (PMZ.Abilities.hasEffect(attacker, 'truant')) {
+        var truantLoaf = !!attacker._truantLoaf;
+        attacker._truantLoaf = !truantLoaf;
+        if (truantLoaf) {
+            this._showQueueMessage(attacker.name + ' esta holgazaneando!', 45);
+            return;
+        }
+    }
+
+    // Recarga (Hiperrayo, Giga Impacto...): pierde el turno siguiente.
+    if (PMZ.BattleCore.needsRecharge(action.attacker)) {
+        PMZ.BattleCore.clearRecharge(action.attacker);
+        this._showQueueMessage(action.attacker.name + ' debe recargarse!', 45);
+        return;
+    }
+
+    // Pressure: el objetivo hace que el movimiento gaste un PP extra.
+    if (action.target && PMZ.Abilities.hasEffect(action.target, 'pressure') &&
+            ppMove.pp !== undefined && ppMove.pp > 0) ppMove.pp--;
+
+    // PP: el jugador ya lo descuenta al elegir; el enemigo lo descuenta aqui
+    // (antes lo hacia updateOpponentAttack, que ahora reutiliza el movimiento).
+    // Rollout solo paga PP al iniciar; sus repeticiones no vuelven a descontar.
+    var rolloutContinuation = originalMove.key === 'rollout' && (attacker._rolloutTurns || 0) > 0;
+    if (!action.isPlayer && ppMove.pp !== undefined && ppMove.pp > 0 && !rolloutContinuation) ppMove.pp--;
+
+    // Defense Curl potencia una cadena de Rollout que ya estuviera activa.
+    if (originalMove.key === 'defensecurl') attacker._defenseCurl = true;
+
+    // Baton Pass: releva stats + volátiles, y funciona por slot en dobles.
+    if (originalEffectType === 'baton_pass') {
+        var batonMsg = attacker.name + ' cede el turno!';
+        var spikeNotes = '';
+        var spikeMsg;
+        if (action.isPlayer) {
+            var party = $gamePMZ ? $gamePMZ.party() : [];
+            var batonSlot = action.slot === 2 ? 2 : 1;
+            var currentPlayer = batonSlot === 2 ? PMZ.Battle._playerPokemon2 : PMZ.Battle._playerPokemon;
+            var otherPlayer = batonSlot === 2 ? PMZ.Battle._playerPokemon : PMZ.Battle._playerPokemon2;
+            currentPlayer = currentPlayer || attacker;
+            var currentIndex = party.indexOf(currentPlayer); // conserva el índice real del origen
+            var nextPlayer = null;
+            for (var bp = 0; bp < party.length; bp++) {
+                var candidate = party[bp];
+                if (!candidate || candidate === currentPlayer || candidate === otherPlayer || candidate === attacker ||
+                        PMZ.Pokemon.isFainted(candidate)) continue;
+                nextPlayer = candidate; break;
+            }
+            if (nextPlayer) {
+                PMZ.BattleCore.transferBatonPassState(attacker, nextPlayer);
+                PMZ.Battle.addParticipant(nextPlayer);
+                nextPlayer._turnsOnField = 0;
+                nextPlayer._fakeOutUsed = false;
+                if (batonSlot === 2) {
+                    PMZ.Battle._playerPokemon2 = nextPlayer;
+                    if (this._playerHP2) this._playerHP2.setPokemon(nextPlayer);
+                    if (this._playerSprite2) {
+                        this._playerSprite2.setPokemon(nextPlayer, true);
+                        this._resetSprite(this._playerSprite2);
+                    }
+                } else {
+                    PMZ.Battle._playerPokemon = nextPlayer;
+                    PMZ.Battle._activePlayerIndex = party.indexOf(nextPlayer);
+                    if (this._playerHP) this._playerHP.setPokemon(nextPlayer);
+                    if (this._playerSprite) {
+                        this._playerSprite.setPokemon(nextPlayer, true);
+                        this._resetSprite(this._playerSprite);
+                    }
+                }
+                spikeMsg = this._applySpikesTo(nextPlayer, 'player');
+                if (spikeMsg) spikeNotes += ' ' + spikeMsg;
+                batonMsg = currentPlayer.name + ' pasa el relevo a ' + nextPlayer.name + '!';
+            }
+        } else if (PMZ.Battle.isTrainerBattle()) {
+            var enemySlot = attacker === PMZ.Battle._wildPokemon2 ? 2 : 1;
+            var otherEnemy = enemySlot === 2 ? PMZ.Battle._wildPokemon : PMZ.Battle._wildPokemon2;
+            var nextEnemy = PMZ.Battle.sendNextTrainerPokemon([attacker, otherEnemy && !PMZ.Pokemon.isFainted(otherEnemy) ? otherEnemy : null]);
+            if (nextEnemy && nextEnemy !== attacker) {
+                PMZ.BattleCore.transferBatonPassState(attacker, nextEnemy);
+                nextEnemy._turnsOnField = 0;
+                nextEnemy._fakeOutUsed = false;
+                if (enemySlot === 2) {
+                    PMZ.Battle._wildPokemon2 = nextEnemy;
+                    if (this._wildHP2) this._wildHP2.setPokemon(nextEnemy);
+                    if (this._wildSprite2) {
+                        this._wildSprite2.setPokemon(nextEnemy, false);
+                        this._resetSprite(this._wildSprite2);
+                    }
+                } else {
+                    PMZ.Battle._wildPokemon = nextEnemy;
+                    if (this._wildHP) this._wildHP.setPokemon(nextEnemy);
+                    if (this._wildSprite) {
+                        this._wildSprite.setPokemon(nextEnemy, false);
+                        this._resetSprite(this._wildSprite);
+                    }
+                }
+                spikeMsg = this._applySpikesTo(nextEnemy, 'enemy');
+                if (spikeMsg) spikeNotes += ' ' + spikeMsg;
+                batonMsg = attacker.name + ' pasa el relevo a ' + nextEnemy.name + '!';
+            }
+        }
+        this._showQueueMessage(batonMsg + spikeNotes, 45);
+        return;
+    }
+
+    // Flee / Roar / Whirlwind / Teleport: huir en salvaje o forzar relevo.
+    if (originalEffectType === 'flee') {
+        var fleeKey = originalMove.key;
+        var roarSpikeNotes = '';
+        var roarSpikeMsg;
+        if (PMZ.Battle.isTrainerBattle()) {
+            if (fleeKey === 'roar' || fleeKey === 'whirlwind') {
+                var fTarget = action.target;
+                if (fTarget && !PMZ.Pokemon.isFainted(fTarget) && !PMZ.Abilities.hasEffect(fTarget, 'suction_cups')) {
+                    if (action.isPlayer) {
+                        var otherEnemy = fTarget === PMZ.Battle._wildPokemon2 ? PMZ.Battle._wildPokemon : PMZ.Battle._wildPokemon2;
+                        var nextEnemy = PMZ.Battle.sendNextTrainerPokemon([fTarget, otherEnemy && !PMZ.Pokemon.isFainted(otherEnemy) ? otherEnemy : null]);
+                        if (nextEnemy && nextEnemy !== fTarget) {
+                            if (fTarget === PMZ.Battle._wildPokemon2) {
+                                PMZ.Battle._wildPokemon2 = nextEnemy;
+                                if (this._wildHP2) this._wildHP2.setPokemon(nextEnemy);
+                                roarSpikeMsg = this._applySpikesTo(nextEnemy, 'enemy');
+                                if (roarSpikeMsg) roarSpikeNotes += ' ' + roarSpikeMsg;
+                            } else {
+                                PMZ.Battle._wildPokemon = nextEnemy;
+                                if (this._wildHP) this._wildHP.setPokemon(nextEnemy);
+                                roarSpikeMsg = this._applySpikesTo(nextEnemy, 'enemy');
+                                if (roarSpikeMsg) roarSpikeNotes += ' ' + roarSpikeMsg;
+                            }
+                        }
+                    } else {
+                        var fParty = $gamePMZ ? $gamePMZ.party() : [];
+                        var playerOut = PMZ.Battle._playerPokemon;
+                        var playerOther = PMZ.Battle._playerPokemon2;
+                        for (var fp = 0; fp < fParty.length; fp++) {
+                            var pCandidate = fParty[fp];
+                            if (!pCandidate || pCandidate === playerOut || pCandidate === playerOther || PMZ.Pokemon.isFainted(pCandidate)) continue;
+                            if (fTarget === playerOther) {
+                                PMZ.Battle._playerPokemon2 = pCandidate;
+                                if (this._playerHP2) this._playerHP2.setPokemon(pCandidate);
+                                roarSpikeMsg = this._applySpikesTo(pCandidate, 'player');
+                                if (roarSpikeMsg) roarSpikeNotes += ' ' + roarSpikeMsg;
+                            } else {
+                                PMZ.Battle._playerPokemon = pCandidate;
+                                PMZ.Battle._activePlayerIndex = fp;
+                                if (this._playerHP) this._playerHP.setPokemon(pCandidate);
+                                roarSpikeMsg = this._applySpikesTo(pCandidate, 'player');
+                                if (roarSpikeMsg) roarSpikeNotes += ' ' + roarSpikeMsg;
+                            }
+                            break;
+                        }
+                    }
+                }
+                this._showQueueMessage(attacker.name + ' hizo huir al rival!' + roarSpikeNotes, 45);
+            } else {
+                this._showQueueMessage('No se puede huir de un entrenador!', 45);
+            }
+        } else {
+            this._clearQueue();
+            this._msgWindow.setText('Huiste del combate!');
+            this._state = 'flee';
+            this._waitCount = 60;
+        }
+        return;
+    }
+
+    // Movimientos que sustituyen el movimiento real. El PP gastado es el del
+    // movimiento elegido; el movimiento invocado no pierde PP propio.
+    var calledMoveEntry = function(moveKey) {
+        var md = PMZ.Data.move(moveKey); if (!md) return null;
+        return { key: moveKey, name: md.name, pp: undefined, maxPp: undefined,
+            power: md.power || 0, type: md.type || 'normal',
+            category: md.category || 'status',
+            accuracy: md.accuracy !== undefined ? md.accuracy : 100,
+            neverMiss: !!md.neverMiss, effect: md.effect || { type: 'none' } };
+    };
+
+    if (originalEffectType === 'metronome') {
+        var moveTable = PMZ.Data.get ? (PMZ.Data.get('moves') || {}) : {};
+        var moveKeys = Object.keys(moveTable).filter(function(k) {
+            if (k === '_doc' || k === originalMove.key) return false;
+            var m = moveTable[k];
+            if (!m || !m.effect) return true;
+            var t = PMZ.Effects.getType(m.effect);
+            return ['metronome','copycat','sleeptalk','sleep_talk','sketch','mimic'].indexOf(t) < 0 && k !== 'metronome' && k !== 'sleeptalk';
+        });
+        if (moveKeys.length > 0) {
+            var randomKey = moveKeys[Math.floor(Math.random() * moveKeys.length)];
+            var randomCalled = calledMoveEntry(randomKey); if (randomCalled) execMove = randomCalled;
+        }
+    } else if (originalEffectType === 'copycat') {
+        var lastCopycat = PMZ.Battle._lastMoveKey || PMZ.Battle._lastGlobalMove || '';
+        if (lastCopycat && lastCopycat !== 'copycat') {
+            var copycatCalled = calledMoveEntry(lastCopycat); if (copycatCalled) execMove = copycatCalled;
+        }
+    }
+    if (originalEffectType === 'sleep_talk') {
+        var sleepingMoves = (attacker.moves || []).filter(function(m) {
+            if (!m || !m.key || m.key === 'sleeptalk' || m.key === 'sleep_talk') return false;
+            var md = PMZ.Data.move(m.key); var t = md && md.effect ? PMZ.Effects.getType(md.effect) : '';
+            return ['sleep_talk','metronome','copycat','mimic','sketch','assist','mirrormove'].indexOf(t) < 0;
+        });
+        if (sleepingMoves.length > 0) {
+            var sleepCalled = calledMoveEntry(sleepingMoves[Math.floor(Math.random() * sleepingMoves.length)].key);
+            if (sleepCalled) execMove = sleepCalled;
+        }
+    }
+    // Encore obliga a repetir el ultimo movimiento mientras dure.
+    if (originalEffectType !== 'encore' && attacker._encore && attacker._encore.key &&
+            originalMove.key !== attacker._encore.key) {
+        var encoreCalled = calledMoveEntry(attacker._encore.key); if (encoreCalled) execMove = encoreCalled;
+    }
+
+    action.move = execMove;
+
+    // Movimientos de 2 turnos (Rayo Solar, Vuelo, Excavar...): el primer turno
+    // se carga y no golpea; el siguiente se libera. Se devuelve el PP de carga
+    // para que el movimiento cueste 1 PP en total.
+    var nextMoveData = PMZ.Data.move(execMove.key);
+    if (PMZ.BattleCore.isChargeMove(nextMoveData)) {
+        if (PMZ.BattleCore.isCharging(action.attacker, execMove.key)) {
+            PMZ.BattleCore.clearCharge(action.attacker);
+        } else {
+            PMZ.BattleCore.startCharge(action.attacker, execMove.key);
+            if (execMove === originalMove && ppMove.pp !== undefined) ppMove.pp++;
+            this._showQueueMessage(action.attacker.name + ' esta cargando ' + nextMoveData.name + '!', 45);
+            return;
+        }
+    } else {
+        // Cambio de movimiento mientras se cargaba: se pierde la carga
+        if (PMZ.BattleCore.isCharging(action.attacker)) PMZ.BattleCore.clearCharge(action.attacker);
     }
 
     // Set up the battle state for this action
     if (action.isPlayer) {
         this._currentAttacker = action.attacker;
-        this._playerMoveData = action.move;
-        this._moveData = PMZ.Data.move(action.move.key);
+        this._playerMoveData = execMove;
+        this._moveData = PMZ.Data.move(execMove.key);
+        if (this._moveData) this._moveData.key = execMove.key;
         this._currentTarget = action.target;
         this._state = 'playerAttack';
         this._attackStep = 0;
         this._waitCount = 10;
     } else {
         this._currentAttacker = action.attacker;
-        this._enemyMoveData = action.move;
+        this._enemyMoveData = execMove;
         this._currentTarget = action.target;
+        this._sleepTalkBypass = originalEffectType === 'sleep_talk' && attacker.status === 'sleep';
         this._state = 'opponentAttack';
         this._enemyStep = 0;
         this._waitCount = 10;
@@ -1853,13 +2150,167 @@ Scene_PMZ_Battle.prototype.allEnemiesFainted = function() {
 Scene_PMZ_Battle.prototype._resolveEndTurnState = function() {
     // Veredicto de fin de turno calculado en PMZ.BattleCore
     var verdict = PMZ.BattleCore.resolveEndTurn();
-    if (verdict === 'defeat') this._defeatOccurred = true;
-    if (verdict === 'trainerSendOut') this._waitCount = 30;
-    if (verdict === 'playerCommand') this.showCommandWindow();
-    console.log('[PMZ][EndTurn] -> ' + verdict);
+    if (verdict === 'defeat') {
+        // checkDefeat envia al siguiente Pokemon si aun quedan vivos
+        this.checkDefeat();
+        return this._state;
+    }
+    if (verdict === 'victory') {
+        this._state = 'victory';
+        this._waitCount = 20;
+        return verdict;
+    }
+    if (verdict === 'trainerSendOut') {
+        this._state = 'trainerSendOut';
+        this._enemyNextTimer = 30;
+        this._waitCount = 30;
+        return verdict;
+    }
+    this.showCommandWindow();
     return verdict;
 };
 
+Scene_PMZ_Battle.prototype._isPlayerSide = function(pkmn) {
+    return pkmn === PMZ.Battle._playerPokemon || (PMZ.Battle._doubleBattle && pkmn === PMZ.Battle._playerPokemon2);
+};
+
+Scene_PMZ_Battle.prototype._refreshAllHP = function() {
+    if (this._playerHP) this._playerHP.refresh();
+    if (PMZ.Battle._doubleBattle && this._playerHP2) this._playerHP2.refresh();
+    if (this._wildHP) this._wildHP.refresh();
+    if (PMZ.Battle._doubleBattle && this._wildHP2) this._wildHP2.refresh();
+};
+
+// Enrutado de un enemigo debilitado en fin de turno (entrenador/captura/victoria)
+Scene_PMZ_Battle.prototype._routeEnemyFaint = function() {
+    if (PMZ.Battle.isTrainerBattle()) {
+        this._state = 'trainerSendOut';
+        this._enemyNextTimer = 30;
+    } else if (PMZ.Config.isOneShotCapture() && !this._safariMode) {
+        this._state = 'capturePrompt';
+    } else if (this.allEnemiesFainted()) {
+        this._state = 'victory';
+    } else {
+        this._state = 'playerCommand';
+    }
+};
+
+// Efectos de fin de turno, ejecutados cuando la cola de acciones se agota.
+// Reproduce la secuencia que antes vivia inline en updateOpponentAttack, pero
+// funciona igual con uno o dos Pokemon por bando y con cualquier orden de turno.
+Scene_PMZ_Battle.prototype._applySpikesTo = function(pokemon, side) {
+    if (!pokemon || PMZ.Pokemon.isFainted(pokemon)) return '';
+    var layers = (PMZ.Battle._spikes && PMZ.Battle._spikes[side]) || 0;
+    if (layers <= 0) return '';
+    if (((pokemon.types || []).indexOf('flying') >= 0) || PMZ.Abilities.hasEffect(pokemon, 'type_immunity', 'ground')) return '';
+    var fraction = layers === 1 ? 0.125 : layers === 2 ? (1 / 6) : 0.25;
+    var dmg = Math.max(1, Math.floor(pokemon.maxHp * fraction));
+    pokemon.currentHp = Math.max(0, pokemon.currentHp - dmg);
+    return pokemon.name + ' sufre por las puas!';
+};
+
+Scene_PMZ_Battle.prototype._runEndOfTurnEffects = function() {
+    var b = PMZ.Battle;
+    var messages = [];
+    var emit = function(text) { if (text) messages.push(text); };
+
+    // Si el Pokemon activo del jugador cayo durante el turno, enviar al
+    // siguiente (o declarar derrota) antes de procesar nada mas.
+    if (b._playerPokemon && PMZ.Pokemon.isFainted(b._playerPokemon)) {
+        this._waitCount = 30;
+        this.checkDefeat();
+        return;
+    }
+
+    var tickList = [b._playerPokemon, b._wildPokemon];
+    if (PMZ.Battle._doubleBattle) tickList = [b._playerPokemon, b._playerPokemon2, b._wildPokemon, b._wildPokemon2];
+    var allPoke = this._buildAllPokemonList ? this._buildAllPokemonList() : tickList.filter(Boolean);
+
+    // 1) Todos los tics de estado, no solo el primero con mensaje.
+    for (var i = 0; i < tickList.length; i++) {
+        var pk = tickList[i];
+        if (!pk || PMZ.Pokemon.isFainted(pk)) continue;
+        var r = PMZ.Status.tick(pk);
+        emit(r && r.msg);
+    }
+
+    // 2) Objetos equipados de fin de turno (todos, no solo el primero).
+    var itemOrder = [b._wildPokemon];
+    if (PMZ.Battle._doubleBattle) itemOrder.push(b._wildPokemon2);
+    itemOrder.push(b._playerPokemon);
+    if (PMZ.Battle._doubleBattle) itemOrder.push(b._playerPokemon2);
+    for (var j = 0; j < itemOrder.length; j++) {
+        var ipk = itemOrder[j];
+        if (!ipk || PMZ.Pokemon.isFainted(ipk)) continue;
+        var consumed = PMZ.HoldItems.endOfTurn(ipk);
+        if (consumed && consumed.length > 0) {
+            var names = consumed.map(function(k) { var d = PMZ.Data.item(k); return d ? d.name : k; });
+            emit(ipk.name + ' uso su ' + names.join(', ') + '!');
+        }
+    }
+
+    // 3) Habilidades de fin de turno.
+    emit(this._processAbilityTurnEnd(allPoke));
+
+    // Bad Dreams: los enemigos dormidos pierden PS si el rival tiene la habilidad.
+    for (var bd = 0; bd < allPoke.length; bd++) {
+        var dreamer = allPoke[bd];
+        if (!dreamer || PMZ.Pokemon.isFainted(dreamer) || !PMZ.Abilities.hasEffect(dreamer, 'baddreams')) continue;
+        var dreamerSide = this._isPlayerSide(dreamer);
+        for (var bv = 0; bv < allPoke.length; bv++) {
+            var victim = allPoke[bv];
+            if (!victim || victim === dreamer || PMZ.Pokemon.isFainted(victim)) continue;
+            if (this._isPlayerSide(victim) === dreamerSide || victim.status !== 'sleep') continue;
+            var dreamDmg = Math.max(1, Math.floor(victim.maxHp / 8));
+            victim.currentHp = Math.max(0, victim.currentHp - dreamDmg);
+            emit(victim.name + ' sufre por Bad Dreams!');
+        }
+    }
+
+    // Maldicion, Yawn, Perish Song y otros volatiles de fin de turno.
+    for (var ef = 0; ef < allPoke.length; ef++) {
+        var ep = allPoke[ef]; if (!ep || PMZ.Pokemon.isFainted(ep)) continue;
+        if (ep._cursed) {
+            var curseDmg = Math.max(1, Math.floor(ep.maxHp / 4));
+            ep.currentHp = Math.max(0, ep.currentHp - curseDmg);
+            emit(ep.name + ' sufre la maldicion!');
+        }
+        if (ep._yawn > 0) {
+            ep._yawn--;
+            if (ep._yawn === 0 && !ep.status && PMZ.Status.apply(ep, 'sleep')) emit(ep.name + ' se durmio por Yawn!');
+        }
+        if (ep._perishTurns > 0) {
+            ep._perishTurns--;
+            if (ep._perishTurns === 0) { ep.currentHp = 0; emit(ep.name + ' se desvanecio!'); }
+        }
+        if (ep._slowStartTurns > 0) ep._slowStartTurns--;
+        if (b._protect && b._protect[ep._battleId]) delete b._protect[ep._battleId]; ep._endure = false; ep._magicCoat = false; ep._destinyBond = false;
+        if (ep._encore && ep._encore.turns > 0) { ep._encore.turns--; if (ep._encore.turns <= 0) ep._encore = null; }
+        if (ep._disable && ep._disable.turns > 0) { ep._disable.turns--; if (ep._disable.turns <= 0) ep._disable = null; }
+    }
+    if (b._mist) { if (b._mist.player > 0) b._mist.player--; if (b._mist.enemy > 0) b._mist.enemy--; }
+    if (b._lightScreen) { if (b._lightScreen.player > 0) b._lightScreen.player--; if (b._lightScreen.enemy > 0) b._lightScreen.enemy--; }
+    if (b._reflect) { if (b._reflect.player > 0) b._reflect.player--; if (b._reflect.enemy > 0) b._reflect.enemy--; }
+
+    // 4) Dano de clima.
+    if (PMZ.Weather && PMZ.Weather._weather !== 'none') {
+        var wMsg = this._applyWeatherDamage(allPoke);
+        emit(wMsg);
+        PMZ.Weather.tick();
+    }
+
+    // 5) Drenado de Drenadoras.
+    emit(this._processLeechSeed(allPoke));
+    // 6) Dano de ataduras.
+    emit(this._processBindDamage(allPoke));
+    // 7) Venganza (Bide).
+    emit(this._processBide(allPoke));
+
+    this._refreshAllHP();
+    if (messages.length > 0) { this._msgWindow.setText(messages.join(' ')); this._waitCount = 40; }
+    else this._waitCount = 10;
+    this._state = this._resolveEndTurnState();
+};
 // Target selection for double battle
 Scene_PMZ_Battle.prototype.updatePlayerTargetSelect = function() {
     if (!this._targetSelectStep) this._targetSelectStep = 0;
@@ -1871,9 +2322,18 @@ Scene_PMZ_Battle.prototype.updatePlayerTargetSelect = function() {
             if (PMZ.Battle._wildPokemon2 && !PMZ.Pokemon.isFainted(PMZ.Battle._wildPokemon2))
                 targets.push(PMZ.Battle._wildPokemon2);
             if (targets.length === 0) {
+                // No quedan enemigos vivos: no hay nada que seleccionar.
+                // Antes se ponia _targetSelectStep=2 y el estado se quedaba
+                // en playerTargetSelect para siempre (soft-lock en dobles).
                 this._playerTarget = PMZ.Battle._wildPokemon;
-                this._targetSelectStep = 2;
-                break;
+                this._targetSelectStep = 0;
+                if (this._targetWindow) {
+                    this._targetWindow.hide();
+                    this._targetWindow.deactivate();
+                }
+                this._state = 'victory';
+                this._waitCount = 20;
+                return;
             }
             if (!this._targetWindow) {
                 this._targetWindow = new Window_PMZ_TargetSelect(0, Math.floor(Graphics.boxHeight * 0.72), Graphics.boxWidth, Math.floor(Graphics.boxHeight * 0.28));
@@ -1904,8 +2364,11 @@ Scene_PMZ_Battle.prototype._onTargetSelected = function() {
     this._targetWindow.deactivate();
     if (this._targetForSlot === 1) {
         this._playerTarget = target;
-        // If double, now ask for second pokemon's action
-        if (PMZ.Battle._doubleBattle && !this._playerAction2) {
+        // Si es doble, pedir la accion del segundo Pokemon. Pero si el segundo
+        // esta debilitado no puede actuar: antes se seguia pidiendo su accion
+        // para siempre (soft-lock).
+        if (PMZ.Battle._doubleBattle && !this._playerAction2 &&
+            PMZ.Battle._playerPokemon2 && !PMZ.Pokemon.isFainted(PMZ.Battle._playerPokemon2)) {
             this._targetForSlot = 2;
             this._waitCount = 10;
             this._state = 'playerCommand';
@@ -1951,7 +2414,7 @@ Scene_PMZ_Battle.prototype.updateIntro = function() {
             if (PMZ.Abilities && wild && player) {
                 var res = PMZ.Abilities.triggerHook('onEntry', { attacker: wild, defender: player });
                 for (var ei = 0; ei < res.length; ei++) {
-                    if (res[ei] && res[ei].msg) abilityMsg = res[ei].msg;
+                    if (res[ei] && res[ei].msg) abilityMsg = (abilityMsg ? abilityMsg + ' ' : '') + res[ei].msg;
                 }
                 var res2 = PMZ.Abilities.triggerHook('onEntry', { attacker: player, defender: wild });
                 for (var ei2 = 0; ei2 < res2.length; ei2++) {
@@ -1989,6 +2452,14 @@ Scene_PMZ_Battle.prototype.updateIntro = function() {
 };
 
 Scene_PMZ_Battle.prototype.updatePlayerCommand = function() {
+    // Red de seguridad: nunca pedir una accion para un Pokemon debilitado.
+    // Si algun camino deja al activo a 0 PS, se envia al siguiente o se
+    // declara derrota en vez de quedarse en el menu para siempre.
+    var active = PMZ.Battle._playerPokemon;
+    if (active && PMZ.Pokemon.isFainted(active)) {
+        this.checkDefeat();
+        return;
+    }
     if (!this._cmdWindow.visible) {
         this.showCommandWindow();
     }
@@ -1999,7 +2470,6 @@ Scene_PMZ_Battle.prototype.updateShowCommand = function() {
 };
 
 Scene_PMZ_Battle.prototype.onCommandOk = function() {
-    console.log('[PMZ] onCommandOk called, index:', this._cmdWindow.index());
     var index = this._cmdWindow.index();
     var showCapture = this._cmdWindow._showCapture;
 
@@ -2063,7 +2533,12 @@ Scene_PMZ_Battle.prototype.showFight = function() {
     } else {
         player = PMZ.Battle._playerPokemon;
     }
-    this._fightWindow.setMoves(player.moves, player);
+    var moves = player.moves || [];
+    if ((player._rolloutTurns || 0) > 0) {
+        var rolloutOnly = moves.filter(function(m) { return m && m.key === 'rollout'; });
+        if (rolloutOnly.length > 0) moves = rolloutOnly;
+    }
+    this._fightWindow.setMoves(moves, player);
     this._cmdWindow.hide();
     this._cmdWindow.deactivate();
     this._fightWindow.show();
@@ -2071,6 +2546,42 @@ Scene_PMZ_Battle.prototype.showFight = function() {
     this._recentWindow = this._fightWindow;
     this._msgWindow.setText('Selecciona un movimiento');
     this._state = 'subMenu';
+};
+
+// Una accion que no puede realizarse (sueno, congelacion, paralisis,
+// confusion, desobediencia) consume el turno del slot. En dobles hay que
+// marcar el slot como resuelto y construir la cola; si se deja _playerAction
+// apuntando a un movimiento que nunca se ejecuta, el otro slot queda
+// esperando una accion que ya no se puede pedir (soft-lock).
+Scene_PMZ_Battle.prototype._skipPlayerAction = function() {
+    if (PMZ.Battle._doubleBattle) {
+        if (!this._playerAction) {
+            this._playerAction = { _skip: true };
+        } else if (!this._playerAction2) {
+            this._playerAction2 = { _skip: true };
+        } else {
+            this._playerAction2 = { _skip: true };
+        }
+        if (!this._playerAction2) {
+            if (PMZ.Battle._playerPokemon2 && !PMZ.Pokemon.isFainted(PMZ.Battle._playerPokemon2)) {
+                this._targetForSlot = 2;
+                this.showCommandWindow();
+                this._waitCount = 10;
+                return;
+            }
+            this._playerAction2 = { _skip: true };
+        }
+    } else {
+        this._playerAction = { _skip: true };
+    }
+    if (PMZ.Battle._doubleBattle) {
+        if (PMZ.Battle._playerPokemon) PMZ.Battle._playerPokemon._rolloutTurns = 0;
+        if (PMZ.Battle._playerPokemon2) PMZ.Battle._playerPokemon2._rolloutTurns = 0;
+    } else if (PMZ.Battle._playerPokemon) PMZ.Battle._playerPokemon._rolloutTurns = 0;
+    this._aiChooseActions();
+    this._buildActionQueue();
+    this._state = 'executeQueue';
+    this._waitCount = 10;
 };
 
 Scene_PMZ_Battle.prototype.onFightOk = function() {
@@ -2092,29 +2603,35 @@ Scene_PMZ_Battle.prototype.onFightOk = function() {
         if (Math.random() < 0.5) {
             this._fightWindow.hide();
             this._fightWindow.deactivate();
+            this._skipPlayerAction();
             this._msgWindow.setText(player.name + ' no te obedece!');
             this._waitCount = 40;
-            this._state = 'opponentAttack';
             return;
         }
     }
 
-    // Check if player can act due to status
-    if (!PMZ.Status.canAct(player)) {
+    // Check if player can act due to status. Sleep Talk es la excepcion:
+    // precisamente se usa cuando el Pokemon esta dormido.
+    var pendingMove = this._fightWindow.getMove();
+    var pendingMoveData = pendingMove && (PMZ.Data.move(pendingMove.key) || pendingMove);
+    var pendingEffectType = pendingMoveData && pendingMoveData.effect ?
+        PMZ.Effects.getType(pendingMoveData.effect) : '';
+    var canUseSleepTalk = player && player.status === 'sleep' && pendingEffectType === 'sleep_talk';
+    if (!canUseSleepTalk && !PMZ.Status.canAct(player)) {
         this._fightWindow.hide();
         this._fightWindow.deactivate();
         var statusMsg = '';
         if (player.status === 'sleep') statusMsg = player.name + ' esta dormido!';
         else if (player.status === 'freeze') statusMsg = player.name + ' esta congelado!';
         else if (player.status === 'paralyze') {
+            this._skipPlayerAction();
             this._msgWindow.setText(player.name + ' esta paralizado! No puede moverse!');
             this._waitCount = 30;
-            this._state = 'opponentAttack';
             return;
         }
+        this._skipPlayerAction();
         this._msgWindow.setText(statusMsg);
         this._waitCount = 40;
-        this._state = 'opponentAttack';
         return;
     }
 
@@ -2123,27 +2640,43 @@ Scene_PMZ_Battle.prototype.onFightOk = function() {
     if (confDmg) {
         this._fightWindow.hide();
         this._fightWindow.deactivate();
-        this._msgWindow.setText(player.name + ' se golpea por confusion!');
         this._getTargetHP(player).refresh();
+        this._skipPlayerAction();
+        this._msgWindow.setText(player.name + ' se golpea por confusion!');
         this._waitCount = 40;
-        this._state = 'opponentAttack';
         return;
     }
 
-    var move = this._fightWindow.getMove();
+    var move = pendingMove;
+    var rolloutContinuation = false;
+    if (player && (player._rolloutTurns || 0) > 0) {
+        var rolloutMove = (player.moves || []).filter(function(m) { return m && m.key === 'rollout'; })[0];
+        if (rolloutMove) {
+            move = rolloutMove;
+            rolloutContinuation = true;
+        }
+    }
     if (!move) {
         SoundManager.playBuzzer();
         this._msgWindow.setText('Elige un movimiento valido');
         return;
     }
-    if (move.pp <= 0) {
-        SoundManager.playBuzzer();
-        this._msgWindow.setText('Sin PP!');
-        this._waitCount = 30;
-        return;
+    if (move.pp <= 0 && !rolloutContinuation) {
+        // Sin PP en ningun movimiento: se usa Struggle automaticamente.
+        var hasPp = false;
+        for (var pi = 0; pi < player.moves.length; pi++) {
+            if (player.moves[pi] && player.moves[pi].pp > 0) { hasPp = true; break; }
+        }
+        if (hasPp) {
+            SoundManager.playBuzzer();
+            this._msgWindow.setText('Sin PP!');
+            this._waitCount = 30;
+            return;
+        }
+        move = PMZ.BattleCore.struggleEntry();
     }
 
-    move.pp--;
+    if (move.pp !== undefined && !rolloutContinuation) move.pp--;
     this._moveData = PMZ.Data.move(move.key);
     this._fightWindow.hide();
     this._fightWindow.deactivate();
@@ -2166,9 +2699,15 @@ Scene_PMZ_Battle.prototype.onFightOk = function() {
         }
         this._waitCount = 10;
     } else {
-        // Single battle: traditional flow with speed order
-        this._state = 'playerAttack';
+        // Batalla individual: tambien usa la cola de turnos para respetar
+        // velocidad, Quick Claw y prioridad de movimiento.
+        this._playerAction = move;
+        this._playerTarget = PMZ.Battle._wildPokemon;
+        this._aiChooseActions();
+        this._buildActionQueue();
+        this._state = 'executeQueue';
         this._attackStep = 0;
+        this._enemyStep = 0;
         this._waitCount = 10;
     }
 };
@@ -2314,7 +2853,16 @@ Scene_PMZ_Battle.prototype.updatePlayerAttack = function() {
                 break;
             }
 
+            // Hiperrayo/Giga Impacto: obliga a recargar el turno siguiente
+            if (PMZ.BattleCore.isRechargeMove(move)) PMZ.BattleCore.setRecharge(player);
+
+            // Habilidades de contacto (Static, Flame Body, Poison Point,
+            // Rough Skin, Effect Spore, Cute Charm...).
+            var contactMsg = this.applyContactAbilities(player, target, move);
             this._msgWindow.setText(res.msg);
+            if (contactMsg) {
+                this._msgWindow.setText((res.msg ? res.msg + ' ' : '') + contactMsg);
+            }
 
             // Multi-hit handling via EffectRegistry
             if (!this._multiHitSteps) {
@@ -2348,7 +2896,6 @@ Scene_PMZ_Battle.prototype.updatePlayerAttack = function() {
                 this._animateFaint(this._getTargetSprite(target));
                 if (target && target.species) PMZ.Battle.addDefeatedSpecies(target.species);
                 this._waitCount = 40;
-                console.log('[PMZ] updatePlayerAttack step3 fainted target, trainer=' + PMZ.Battle.isTrainerBattle() + ' allFainted=' + this.allEnemiesFainted());
                 if (PMZ.Battle.isTrainerBattle()) {
                     this._state = 'trainerSendOut';
                     this._enemyNextTimer = 30;
@@ -2412,22 +2959,24 @@ Scene_PMZ_Battle.prototype.updateOpponentAttack = function() {
     }
 
     if (!attacker || !attacker.moves || attacker.moves.length === 0) {
-        this._state = 'playerCommand';
-        this.showCommandWindow();
+        this._resumeAfterSkippedAction();
         return;
     }
 
     switch (this._enemyStep) {
         case 0:
-            // Check if opponent can act due to status
-            if (!PMZ.Status.canAct(attacker)) {
+            // Check if opponent can act due to status. Sleep Talk se usa justo
+            // cuando el Pokemon esta dormido.
+            var sleepTalkBypass = this._sleepTalkBypass && attacker.status === 'sleep';
+            this._sleepTalkBypass = false;
+            if (!sleepTalkBypass && !PMZ.Status.canAct(attacker)) {
                 var statusMsg = '';
                 if (attacker.status === 'sleep') statusMsg = attacker.name + ' esta dormido!';
                 else if (attacker.status === 'freeze') statusMsg = attacker.name + ' esta congelado!';
                 else if (attacker.status === 'paralyze') statusMsg = attacker.name + ' esta paralizado!';
                 this._msgWindow.setText(statusMsg);
                 this._waitCount = 40;
-                this._state = 'playerCommand';
+                this._resumeAfterSkippedAction();
                 break;
             }
 
@@ -2437,30 +2986,38 @@ Scene_PMZ_Battle.prototype.updateOpponentAttack = function() {
                 this._msgWindow.setText(attacker.name + ' se golpea por confusion!');
                 this._wildHP.refresh();
                 this._waitCount = 40;
-                this._state = 'playerCommand';
+                this._resumeAfterSkippedAction();
                 break;
             }
 
-            var availMoves = [];
-            for (var mi = 0; mi < attacker.moves.length; mi++) {
-                if (attacker.moves[mi].pp > 0) availMoves.push(attacker.moves[mi]);
+            if (this._actionQueue && this._enemyMoveData && this._enemyMoveData.key) {
+                // Movimiento ya elegido al construir la cola: se respeta para
+                // que el orden por prioridad/velocidad coincida con el ejecutado.
+                // El PP ya se desconto en _executeNextAction.
+                this._enemyChosenMove = this._enemyMoveData;
+                var enemyMoveKey = this._enemyChosenMove.key;
+                this._enemyMoveData = PMZ.Data.move(enemyMoveKey) || this._enemyChosenMove;
+                if (this._enemyMoveData) this._enemyMoveData.key = enemyMoveKey;
+            } else {
+                var availMoves = [];
+                for (var mi = 0; mi < attacker.moves.length; mi++) {
+                    if (attacker.moves[mi].pp > 0) availMoves.push(attacker.moves[mi]);
+                }
+                if (availMoves.length === 0) {
+                    this._msgWindow.setText(attacker.name + ' no tiene movimientos!');
+                    this._waitCount = 40;
+                    this._enemyStep = 0;
+                    this._resumeAfterSkippedAction();
+                    return;
+                }
+                this._enemyChosenMove = PMZ.AI.chooseMove(attacker, target, availMoves);
+                this._enemyChosenMove.pp--;
+                this._enemyMoveData = PMZ.Data.move(this._enemyChosenMove.key);
             }
-            if (availMoves.length === 0) {
-                this._msgWindow.setText(attacker.name + ' no tiene movimientos!');
-                this._waitCount = 40;
-                this._enemyStep = 0;
-                this._state = 'playerCommand';
-                return;
-            }
-
-            this._enemyChosenMove = PMZ.AI.chooseMove(attacker, target, availMoves);
-            this._enemyChosenMove.pp--;
-            this._enemyMoveData = PMZ.Data.move(this._enemyChosenMove.key);
 
             if (!this._enemyMoveData) {
                 this._enemyStep = 0;
-                this._state = 'playerCommand';
-                this.showCommandWindow();
+                this._resumeAfterSkippedAction();
                 return;
             }
 
@@ -2486,6 +3043,9 @@ Scene_PMZ_Battle.prototype.updateOpponentAttack = function() {
             this._lastDamageTaken = eRes.lastDamageTaken;
             this._playerHP.animateHp();
             this._getTargetHP(target).animateHp();
+            // Hiperrayo/Giga Impacto del rival: recarga el turno siguiente
+            if (!eRes.miss && PMZ.BattleCore.isRechargeMove(this._enemyMoveData)) PMZ.BattleCore.setRecharge(attacker);
+            var contactMsg = eRes.miss ? '' : this.applyContactAbilities(attacker, target, this._enemyMoveData);
             if (eRes.miss) {
                 this._msgWindow.setText(eRes.msg);
             } else if (eRes.ohkoFailed) {
@@ -2494,6 +3054,10 @@ Scene_PMZ_Battle.prototype.updateOpponentAttack = function() {
                 this._msgWindow.setText(eRes.msg || 'Pero no paso nada...');
             } else {
                 this._msgWindow.setText(eRes.msg);
+            }
+            if (contactMsg) {
+                var priorMsg = eRes.msg || '';
+                this._msgWindow.setText((priorMsg ? priorMsg + ' ' : '') + contactMsg);
             }
             this._enemyStep = 3;
             this._waitCount = 45;
@@ -2574,6 +3138,19 @@ Scene_PMZ_Battle.prototype.updateOpponentAttack = function() {
                     break;
                 }
                 var allPoke = this._buildAllPokemonList();
+                // Habilidades de fin de turno (Mudar Piel, Boost de Velocidad,
+                // Dish/Dry Skin con lluvia). onTurnEnd no tenia call site.
+                var abMsg = this._processAbilityTurnEnd(allPoke);
+                if (abMsg) {
+                    this._msgWindow.setText(abMsg);
+                    this._playerHP.refresh();
+                    this._wildHP.refresh();
+                    if (this._playerHP2) this._playerHP2.refresh();
+                    if (this._wildHP2) this._wildHP2.refresh();
+                    this._waitCount = 40;
+                    this._state = this._resolveEndTurnState();
+                    break;
+                }
                 // Weather end-of-turn damage
                 if (PMZ.Weather && PMZ.Weather._weather !== 'none') {
                     var wMsg = this._applyWeatherDamage(allPoke);
@@ -2640,17 +3217,55 @@ Scene_PMZ_Battle.prototype.checkDefeat = function() {
         this._defeatOccurred = true;
         this._state = 'defeat';
         this._waitCount = 90;
-    } else if (defeat.next) {
+    } else if (defeat.next && (defeat.slot1Replaced || defeat.survivor)) {
         var next = defeat.next;
         var fromTop = this._playerSprite.y < 0;
         this._playerHP.setPokemon(next);
         this._playerSprite.setPokemon(next, true);
         this._resetSprite(this._playerSprite);
         this._animateSendIn(this._playerSprite, fromTop);
-        this._msgWindow.setText('Ve! ' + next.name + '!');
+        var spikeNotes = '';
+        var spikeMsg;
+        if (defeat.slot1Replaced) {
+            spikeMsg = this._applySpikesTo(next, 'player');
+            if (spikeMsg) spikeNotes += ' ' + spikeMsg;
+        }
+        if (defeat.survivor) {
+            // El segundo activo pasa a ser el primero: no debe quedar
+            // tambien dibujado en el slot 2. No son una entrada nueva.
+            if (this._playerHP2) this._playerHP2.visible = false;
+            if (this._playerSprite2) this._playerSprite2.visible = false;
+        }
+        if (defeat.next2) {
+            spikeMsg = this._showReplacementInSlot2(defeat.next2);
+            if (spikeMsg) spikeNotes += ' ' + spikeMsg;
+        }
+        this._msgWindow.setText('Ve! ' + next.name + '!' + spikeNotes);
         this._waitCount = 40;
         this._state = 'playerCommand';
+    } else if (defeat.next2) {
+        // Solo cayo el segundo activo: el primero sigue en el campo.
+        spikeMsg = this._showReplacementInSlot2(defeat.next2);
+        this._msgWindow.setText('Ve! ' + defeat.next2.name + '!' + (spikeMsg ? ' ' + spikeMsg : ''));
+        this._waitCount = 40;
+        this._state = 'playerCommand';
+    } else {
+        // No hay reemplazo, pero el primer activo sigue vivo.
+        this._state = 'playerCommand';
+        this._waitCount = 10;
     }
+};
+
+Scene_PMZ_Battle.prototype._showReplacementInSlot2 = function(pokemon) {
+    if (!pokemon) return '';
+    PMZ.Battle._playerPokemon2 = pokemon;
+    if (this._playerHP2) this._playerHP2.setPokemon(pokemon);
+    if (this._playerSprite2) {
+        this._playerSprite2.setPokemon(pokemon, true);
+        this._playerSprite2.visible = true;
+        this._resetSprite(this._playerSprite2);
+    }
+    return this._applySpikesTo(pokemon, 'player');
 };
 
 Scene_PMZ_Battle.prototype.showBagOld = function() {
@@ -2721,15 +3336,16 @@ Scene_PMZ_Battle.prototype.onBagOk = function() {
 
     var isHeal = itemData.effect === 'heal' || itemData.effect === 'full_heal' || itemData.effect === 'cure_status' || itemData.effect === 'cure_all_status' || itemData.effect === 'revive' || itemData.effect === 'restore_pp' || itemData.effect === 'restore_all_pp';
     var isStatBoost = itemData.effect === 'stat_boost';
+    var isGuardSpec = itemData.effect === 'guard_spec';
 
-    if (!isHeal && !isStatBoost) {
+    if (!isHeal && !isStatBoost && !isGuardSpec) {
         SoundManager.playBuzzer();
         this._msgWindow.setText('No se puede usar aqui.');
         this._waitCount = 30;
         return;
     }
 
-    if (PMZ.Battle._doubleBattle && (isHeal || isStatBoost)) {
+    if (PMZ.Battle._doubleBattle && (isHeal || isStatBoost || isGuardSpec)) {
         this._itemTargetPending = { key: selected.key, data: itemData, isHeal: isHeal };
         this._bagWindow.hide();
         this._bagWindow.deactivate();
@@ -2788,8 +3404,7 @@ Scene_PMZ_Battle.prototype.updateCapture = function() {
     var ws = this._getTargetSprite(PMZ.Battle._wildPokemon);
     if (!ws) this._captureStep = 7;
     if (!this._captureResult) {
-        this._state = 'opponentAttack';
-        this._enemyStep = 0;
+        this._skipPlayerAction();
         return;
     }
 
@@ -2887,8 +3502,7 @@ Scene_PMZ_Battle.prototype.updateCapture = function() {
             ball.scale.x = ball.scale.y = 1;
             ball.visible = false;
             this._captureStep = 0;
-            this._state = 'opponentAttack';
-            this._enemyStep = 0;
+            this._skipPlayerAction();
             this._waitCount = 10;
             break;
     }
@@ -2927,8 +3541,7 @@ Scene_PMZ_Battle.prototype.useHealItemOn = function(key, itemData, target) {
         this._bagWindow.deactivate();
         this._partyWindow.hide();
         this._partyWindow.deactivate();
-        this._waitCount = 40;
-        this._state = 'opponentAttack';
+        this._skipPlayerAction();
         this._waitCount = 20;
     } else {
         this._msgWindow.setText(result.msg || 'No tiene efecto...');
@@ -3214,10 +3827,34 @@ Scene_PMZ_Battle.prototype._resetSprite = function(sprite) {
     }
 };
 
+// Físico no implica contacto. `isContact` explícito por movimiento tiene
+// prioridad. Excepciones reales para movimientos físicos no-contacto.
+Scene_PMZ_Battle.NON_CONTACT_PHYSICAL = {};
+[
+    'payday','poisonsting','pinmissile','twineedle','razorleaf','rockthrow',
+    'earthquake','fissure','magnitude','rockslide','bonemerang','barrage',
+    'spikecannon','eggbomb','selfdestruct','explosion','rockblast','bulletseed',
+    'icyshard','gunkshot','rockwrecker','seedbomb','magnetbomb','stoneedge',
+    'psychocut','fling','naturalgift','skyattack','present','feint','metalburst',
+    'punishment','trumpcard','attackorder','endeavor','sacredfire','seismictoss'
+].forEach(function(moveKey) { Scene_PMZ_Battle.NON_CONTACT_PHYSICAL[moveKey] = true; });
+
 Scene_PMZ_Battle.prototype.applyContactAbilities = function(attacker, defender, moveData) {
-    if (moveData.category === 'status') return '';
-    var msg = '';
-    return msg;
+    if (!attacker || !defender || !moveData) return '';
+    if (PMZ.Pokemon.isFainted(attacker)) return '';
+    var contact = moveData.isContact;
+    if (contact === undefined) contact = moveData.category === 'physical';
+    var moveKey = String(moveData.key || moveData.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (moveData.isContact === undefined && Scene_PMZ_Battle.NON_CONTACT_PHYSICAL[moveKey]) contact = false;
+    if (!contact) return '';
+    var results = PMZ.Abilities.triggerHook('onContact', {
+        attacker: attacker, defender: defender, moveData: moveData
+    }) || [];
+    var messages = [];
+    for (var i = 0; i < results.length; i++) {
+        if (results[i] && results[i].msg) messages.push(results[i].msg);
+    }
+    return messages.join(' ');
 };
 
 // Check if a Pokémon hits itself due to confusion before acting
@@ -3253,6 +3890,12 @@ Scene_PMZ_Battle.prototype.useBattleItemOn = function(key, itemData, target) {
         wasUsed = true;
     }
 
+    if (itemData.effect === 'guard_spec') {
+        target._guardSpec = 5;
+        this._msgWindow.setText(target.name + ' esta protegido de reducciones!');
+        wasUsed = true;
+    }
+
     if (wasUsed) {
         this._itemTargetPending = null;
         PMZ.Items.remove(key);
@@ -3261,8 +3904,7 @@ Scene_PMZ_Battle.prototype.useBattleItemOn = function(key, itemData, target) {
         this._bagWindow.deactivate();
         this._partyWindow.hide();
         this._partyWindow.deactivate();
-        this._waitCount = 40;
-        this._state = 'opponentAttack';
+        this._skipPlayerAction();
         this._waitCount = 20;
     } else {
         this._msgWindow.setText('No tiene efecto...');
@@ -3311,8 +3953,26 @@ Scene_PMZ_Battle.prototype.onPartyOk = function() {
         return;
     }
 
+    var outgoing = PMZ.Battle._playerPokemon;
+    if (this._isTrappedByOpponent(outgoing, false)) {
+        SoundManager.playBuzzer();
+        this._msgWindow.setText(outgoing.name + ' no puede ser retirado!');
+        this._partyWindow.activate();
+        return;
+    }
+    if (outgoing && !PMZ.Pokemon.isFainted(outgoing)) {
+        if (PMZ.Abilities.hasEffect(outgoing, 'natural_cure')) PMZ.Status.cure(outgoing);
+        if (PMZ.Abilities.hasEffect(outgoing, 'regenerator')) {
+            outgoing.currentHp = Math.min(outgoing.maxHp, outgoing.currentHp + Math.floor(outgoing.maxHp / 3));
+        }
+    }
+
     PMZ.Battle._activePlayerIndex = index;
     PMZ.Battle._playerPokemon = pkmn;
+    if (outgoing) { outgoing._rolloutTurns = 0; outgoing._defenseCurl = false; }
+    pkmn._rolloutTurns = 0; pkmn._defenseCurl = false;
+    pkmn._turnsOnField = 0;
+    pkmn._fakeOutUsed = false;
     PMZ.Battle.addParticipant(pkmn);
     this._playerHP.setPokemon(pkmn);
     this._resetSprite(this._playerSprite);
@@ -3321,8 +3981,11 @@ Scene_PMZ_Battle.prototype.onPartyOk = function() {
     this._partyWindow.hide();
     this._partyWindow.deactivate();
     this._msgWindow.setText('Ve! ' + pkmn.name + '!');
+    var spikeMsg = this._applySpikesTo(pkmn, 'player');
+    // Cambiar de Pokemon consume el turno; el rival sigue actuando.
+    this._skipPlayerAction();
+    this._msgWindow.setText((spikeMsg ? spikeMsg + ' ' : '') + 'Ve! ' + pkmn.name + '!');
     this._waitCount = 10;
-    this._state = 'showCommand';
 };
 
 Scene_PMZ_Battle.prototype.onPartyCancel = function() {
@@ -3341,22 +4004,47 @@ Scene_PMZ_Battle.prototype.onPartyCancel = function() {
     this.showCommandWindow();
 };
 
+Scene_PMZ_Battle.prototype._isTrappedByOpponent = function(pokemon, forFlee) {
+    if (!pokemon) return false;
+    if (pokemon._trapped) return true;
+    var playerSide = pokemon === PMZ.Battle._playerPokemon || pokemon === PMZ.Battle._playerPokemon2;
+    var opponents = playerSide ? [PMZ.Battle._wildPokemon, PMZ.Battle._wildPokemon2] :
+        [PMZ.Battle._playerPokemon, PMZ.Battle._playerPokemon2];
+    for (var i = 0; i < opponents.length; i++) {
+        var foe = opponents[i]; if (!foe || PMZ.Pokemon.isFainted(foe)) continue;
+        if (PMZ.Abilities.hasEffect(foe, 'shadow_tag')) return true;
+        if (PMZ.Abilities.hasEffect(foe, 'arena_trap')) {
+            var grounded = !((pokemon.types || []).indexOf('flying') >= 0 || PMZ.Abilities.hasEffect(pokemon, 'type_immunity', 'ground'));
+            if (grounded) return true;
+        }
+        if (PMZ.Abilities.hasEffect(foe, 'magnet_pull') && (pokemon.types || []).indexOf('steel') >= 0) return true;
+    }
+    return false;
+};
+
 Scene_PMZ_Battle.prototype.tryFlee = function() {
     var wild = PMZ.Battle._wildPokemon;
     var player = PMZ.Battle._playerPokemon;
     var isTrainer = PMZ.Battle.isTrainerBattle();
 
     if (isTrainer || !wild) {
-        this._msgWindow.setText('No puedes huir de un entrenador!');
+        this._msgWindow.setText(isTrainer ? 'No puedes huir de un entrenador!' : 'No puedes huir!');
         this._cmdWindow.hide();
         this._cmdWindow.deactivate();
-        this._waitCount = 40;
-        this._state = 'opponentAttack';
+        this._waitCount = 30;
+        this.showCommandWindow();
         return;
     }
 
-    var flee = PMZ.BattleCore.computeFlee(player, wild);
-    if (flee.success) {
+    var canFlee = PMZ.Abilities.hasEffect(player, 'always_flee');
+    if (!canFlee && !this._isTrappedByOpponent(player, true)) {
+        var flee = PMZ.BattleCore.computeFlee(player, wild);
+        canFlee = flee.success;
+    } else if (!canFlee && this._isTrappedByOpponent(player, true)) {
+        canFlee = false;
+    }
+
+    if (canFlee) {
         this._msgWindow.setText('Huiste del combate!');
         this._state = 'flee';
         this._waitCount = 60;
@@ -3365,10 +4053,10 @@ Scene_PMZ_Battle.prototype.tryFlee = function() {
         this._cmdWindow.hide();
         this._cmdWindow.deactivate();
         this._waitCount = 30;
-        this._state = 'opponentAttack';
+        this._skipPlayerAction();
+        this._waitCount = 30;
     }
 };
-
 Scene_PMZ_Battle.prototype.updateFlee = function() {
     if (this._waitCount <= 0) {
         PMZ.Battle.setResultOutcome('fled', {
@@ -3382,6 +4070,11 @@ Scene_PMZ_Battle.prototype.updateFlee = function() {
 
 Scene_PMZ_Battle.prototype.updateVictory = function() {
     if (!this._victoryStep) this._victoryStep = 0;
+
+    if (this._victoryStep === 1.8) {
+        this.updateEvolutionPrompt();
+        return;
+    }
 
     // Set outcome on first entry (if not already set by capture)
     if (this._victoryStep === 0) {
@@ -3413,10 +4106,17 @@ Scene_PMZ_Battle.prototype.updateVictory = function() {
             // Distribucion de EXP (participantes, killer 1.0x) en PMZ.BattleCore
             var exp = PMZ.BattleCore.distributeVictoryExp();
             if (exp.msg) {
-                this._pendingMoveLearns = exp.pendingMoveLearns;
+                this._pendingMoveLearns = exp.pendingMoveLearns || [];
                 this._msgWindow.setText(exp.msg);
                 this._playerHP.refresh();
                 if (PMZ.Battle._playerPokemon2 && this._playerHP2 && this._playerHP2.refresh) this._playerHP2.refresh();
+                // Evoluciones pendientes (subida de nivel/EVs): prompt Si/No primero
+                if (exp.pendingEvolutions && exp.pendingEvolutions.length > 0) {
+                    this._pendingEvolutions = exp.pendingEvolutions;
+                    this._victoryStep = 1.8;
+                    this._waitCount = 10;
+                    break;
+                }
                 // Si hay movimientos pendientes, abrir MoveLearn para el primero
                 if (this._pendingMoveLearns.length > 0) {
                     var first = this._pendingMoveLearns.shift();
@@ -3448,6 +4148,20 @@ Scene_PMZ_Battle.prototype.updateVictory = function() {
             this._waitCount = 60;
             break;
 
+        case 1.9:
+            // Fin de las evoluciones: continuar con movimientos pendientes o victoria
+            if (this._pendingMoveLearns && this._pendingMoveLearns.length > 0) {
+                var nextPending = this._pendingMoveLearns.shift();
+                $gameTemp._pmzMoveLearn = { pokemon: nextPending.pokemon, newMove: nextPending.newMove, blocking: true };
+                this._victoryStep = 1.5;
+                this._waitCount = 60;
+                SceneManager.push(Scene_PMZ_MoveLearn);
+                break;
+            }
+            this._victoryStep = 2;
+            this._waitCount = 60;
+            break;
+
         case 2:
             this._msgWindow.setText('Victoria!');
             this._waitCount = 50;
@@ -3465,18 +4179,59 @@ function Window_PMZ_YesNo() {
 Window_PMZ_YesNo.prototype = Object.create(Window_Selectable.prototype);
 Window_PMZ_YesNo.prototype.constructor = Window_PMZ_YesNo;
 Window_PMZ_YesNo.prototype.initialize = function(x, y, width, height) {
-    this._choices = ['Si', 'No'];
+    this._choices = ['Sí', 'No'];
     Window_Selectable.prototype.initialize.call(this, x, y, width, height);
     this.refresh();
 };
 Window_PMZ_YesNo.prototype.maxCols = function() { return 2; };
 Window_PMZ_YesNo.prototype.maxItems = function() { return this._choices.length; };
+Window_PMZ_YesNo.prototype.spacing = function() { return 24; };
+Window_PMZ_YesNo.prototype.itemHeight = function() { return 32; };
 Window_PMZ_YesNo.prototype.drawItem = function(index) {
-    this.drawText(this._choices[index], this.itemRect(index).x + 10, this.itemRect(index).y + 10, this.itemWidth() - 20, 'center');
+    var rect = this.itemRect(index);
+    this.drawText(this._choices[index], rect.x, rect.y, rect.width, 'center');
 };
 Window_PMZ_YesNo.prototype.refresh = function() {
     this.contents.clear();
     for (var i = 0; i < this._choices.length; i++) this.drawItem(i);
+};
+
+/**
+ * Crea (o reutiliza) la ventana Si/No de una pregunta, bien situada.
+ * Antes ocupaba el 72%..100% de la pantalla y tapaba justo la caja de
+ * mensaje, asi que el texto "¿Evolucionar?" quedaba escondido debajo.
+ * Ahora es una franja compacta justo ENCIMA de la caja de mensaje, y de
+ * paso desactiva el resto de ventanas para que nadie robe el foco.
+ */
+Scene_PMZ_Battle.prototype._setupYesNo = function(key, onOk, onCancel) {
+    var w = Graphics.boxWidth;
+    var h = Graphics.boxHeight;
+    // Alineado con la CAJA DE MENSAJE, no con la pantalla: centrado en la
+    // pantalla se salia del ancho de la caja y se metia encima de la caja de
+    // PS del rival.
+    var mw = this._msgWindow ? this._msgWindow.width : w;
+    var mx = this._msgWindow ? this._msgWindow.x : 0;
+    var my = this._msgWindow ? this._msgWindow.y : Math.floor(h * 0.74);
+    var winH = 56;
+    var width = Math.min(mw, 420);
+    var x = mx + Math.floor((mw - width) / 2);
+    if (!this[key]) {
+        this[key] = new Window_PMZ_YesNo(x, Math.max(0, my - winH - 8), width, winH);
+        this[key].setHandler('ok', onOk);
+        this[key].setHandler('cancel', onCancel);
+        this.addWindow(this[key]);
+    }
+    this[key].x = x;
+    this[key].y = Math.max(0, my - winH - 8);
+    this[key].show();
+    this[key].activate();
+    this[key].select(0);
+    // El texto de la pregunta tiene que verse: antes la ventana lo tapaba.
+    if (this._msgWindow) this._msgWindow.show();
+    // Nadie mas debe capturar la entrada mientras se pregunta.
+    [this._cmdWindow, this._fightWindow, this._bagWindow, this._partyWindow, this._targetWindow]
+        .forEach(function(win) { if (win) win.deactivate(); });
+    return this[key];
 };
 
 // Capture prompt handler
@@ -3486,17 +4241,9 @@ Scene_PMZ_Battle.prototype.updateCapturePrompt = function() {
 
     switch (this._capturePromptStep) {
         case 0:
-            this._msgWindow.setText('Capturar a ' + (PMZ.Battle._wildPokemon ? PMZ.Battle._wildPokemon.name : '???') + '?');
-            var w = Graphics.boxWidth;
-            var h = Graphics.boxHeight;
-            if (!this._captureYesNoWindow) {
-                this._captureYesNoWindow = new Window_PMZ_YesNo(0, Math.floor(h * 0.72), w, Math.floor(h * 0.28));
-                this._captureYesNoWindow.setHandler('ok', this._onCaptureYesNo.bind(this));
-                this._captureYesNoWindow.setHandler('cancel', this._onCaptureCancel.bind(this));
-                this.addWindow(this._captureYesNoWindow);
-            }
-            this._captureYesNoWindow.show();
-            this._captureYesNoWindow.activate();
+            var wildName = PMZ.Battle._wildPokemon ? PMZ.Battle._wildPokemon.name : '???';
+            this._msgWindow.setText('¿Quieres capturar a ' + wildName + '?');
+            this._setupYesNo('_captureYesNoWindow', this._onCaptureYesNo.bind(this), this._onCaptureCancel.bind(this));
             this._capturePromptStep = -1; // wait for choice
             this._waitCount = 10;
             break;
@@ -3533,6 +4280,70 @@ Scene_PMZ_Battle.prototype._onCaptureCancel = function() {
     this._waitCount = 20;
 };
 
+// Evolution prompt (subida de nivel/EVs): "X va a evolucionar en Y" + Si/No
+// ============================================================================
+Scene_PMZ_Battle.prototype.updateEvolutionPrompt = function() {
+    if (!this._evolutionPromptStep) this._evolutionPromptStep = 0;
+    if (!this._pendingEvolutions) this._pendingEvolutions = [];
+
+    switch (this._evolutionPromptStep) {
+        case 0:
+            var it = this._pendingEvolutions[0];
+            if (!it) {
+                this._evolutionPromptStep = 1;
+                break;
+            }
+            var pkm = it.pokemon;
+            var evoBase = PMZ.Data.pokemon(it.evo.to) || { name: it.evo.to };
+            var nombre = pkm.nickname || pkm.name;
+            this._msgWindow.setText('¿' + nombre + ' quiere evolucionar en ' + evoBase.name + '?');
+            this._setupYesNo('_evoYesNoWindow', this._onEvoYesNo.bind(this), this._onEvoCancel.bind(this));
+            this._evolutionPromptStep = -1;
+            this._waitCount = 5;
+            break;
+
+        case 1:
+            // Siguiente evolucion pendiente, o fin de la fase
+            if (this._pendingEvolutions.length > 0) {
+                this._evolutionPromptStep = 0;
+            } else {
+                this._evolutionPromptStep = 0;
+                this._victoryStep = 1.9;
+                this._waitCount = 60;
+            }
+            break;
+    }
+};
+
+Scene_PMZ_Battle.prototype._onEvoYesNo = function() {
+    var idx = this._evoYesNoWindow ? this._evoYesNoWindow.index() : 0;
+    this._onEvoChoice(idx);
+};
+
+Scene_PMZ_Battle.prototype._onEvoCancel = function() {
+    // Cancelar (B) cuenta como "No"
+    this._onEvoChoice(1);
+};
+
+Scene_PMZ_Battle.prototype._onEvoChoice = function(idx) {
+    var it = this._pendingEvolutions && this._pendingEvolutions[0];
+    this._evolutionPromptStep = 1;
+    this._waitCount = 60;
+    if (this._evoYesNoWindow) this._evoYesNoWindow.hide();
+    if (!it) return;
+    if (idx === 0) {
+        var pkm = it.pokemon;
+        var name = pkm.nickname || pkm.name;
+        var evoBase = PMZ.Data.pokemon(it.evo.to) || { name: it.evo.to };
+        PMZ.Evolution.evolve(pkm, it.evo);
+        if (PMZ.Pokedex && PMZ.Pokedex.registerCaught) PMZ.Pokedex.registerCaught(it.evo.to);
+        this._msgWindow.setText('¡' + name + ' evoluciono en ' + evoBase.name + '!');
+    } else {
+        this._msgWindow.setText((it.pokemon.nickname || it.pokemon.name) + ' no evoluciono.');
+    }
+    this._pendingEvolutions.shift();
+};
+
 Scene_PMZ_Battle.prototype.updateAbilityActivate = function() {
     if (this._abilityQueue && this._abilityQueue.length > 0) {
         var msg = this._abilityQueue.shift();
@@ -3544,28 +4355,32 @@ Scene_PMZ_Battle.prototype.updateAbilityActivate = function() {
 };
 
 Scene_PMZ_Battle.prototype.updateTrainerSendOut = function() {
-    console.log('[PMZ] updateTrainerSendOut enter _enemyNextTimer=' + this._enemyNextTimer + ' waitCount=' + this._waitCount);
     if (this._enemyNextTimer !== undefined) {
         this._enemyNextTimer--;
         if (this._enemyNextTimer <= 0) {
+            // Al entrar un reemplazo se abandona el resto de la cola del turno:
+            // limpiarla evita que queden _playerAction/_playerAction2 obsoletos
+            // y que el siguiente turno se quede pidiendo acciones para siempre.
+            this._clearQueue();
             var wp1 = PMZ.Battle._wildPokemon;
             var wp2 = PMZ.Battle._wildPokemon2;
             var isDouble = PMZ.Battle._doubleBattle;
             var slot1Empty = !wp1 || PMZ.Pokemon.isFainted(wp1);
             var slot2Empty = isDouble && (!wp2 || PMZ.Pokemon.isFainted(wp2));
-            console.log('[PMZ] updateTrainerSendOut slot1Empty=' + slot1Empty + ' slot2Empty=' + slot2Empty + ' isDouble=' + isDouble);
+            var spikeNotes = '';
 
             if (slot1Empty && slot2Empty) {
                 // Double battle: both enemy slots empty. Send out 2 new pokemon.
                 var p1 = PMZ.Battle.sendNextTrainerPokemon(null);
                 var p2 = p1 ? PMZ.Battle.sendNextTrainerPokemon(p1) : null;
-                console.log('[PMZ] updateTrainerSendOut (both) p1=' + (p1 ? p1.name : 'null') + ' p2=' + (p2 ? p2.name : 'null'));
                 if (p1) {
                     PMZ.Battle._wildPokemon = p1;
                     this._wildHP.setPokemon(p1);
                     this._resetSprite(this._wildSprite);
                     this._wildSprite.setPokemon(p1, false);
                     this._animateSendIn(this._wildSprite, false);
+                    var spike1 = this._applySpikesTo(p1, 'enemy');
+                    if (spike1) spikeNotes += ' ' + spike1;
                 }
                 if (p2) {
                     PMZ.Battle._wildPokemon2 = p2;
@@ -3575,12 +4390,14 @@ Scene_PMZ_Battle.prototype.updateTrainerSendOut = function() {
                         this._wildSprite2.setPokemon(p2, false);
                         this._animateSendIn(this._wildSprite2, false);
                     }
+                    var spike2 = this._applySpikesTo(p2, 'enemy');
+                    if (spike2) spikeNotes += ' ' + spike2;
                 }
                 if (p1 || p2) {
                     var msg = '';
                     if (p1) msg += p1.name + ' salio al combate! ';
                     if (p2) msg += p2.name + ' salio al combate!';
-                    this._msgWindow.setText(msg.trim());
+                    this._msgWindow.setText((msg + spikeNotes).trim());
                     this._waitCount = 50;
                     this._state = 'playerCommand';
                 } else {
@@ -3589,19 +4406,18 @@ Scene_PMZ_Battle.prototype.updateTrainerSendOut = function() {
             } else if (slot1Empty) {
                 // Slot 1 empty, slot 2 may or may not be alive. Send to slot 1, exclude slot 2.
                 var p1 = PMZ.Battle.sendNextTrainerPokemon(wp2 && !PMZ.Pokemon.isFainted(wp2) ? wp2 : null);
-                console.log('[PMZ] updateTrainerSendOut (slot1) p1=' + (p1 ? p1.name : 'null'));
                 if (p1) {
                     PMZ.Battle._wildPokemon = p1;
                     this._wildHP.setPokemon(p1);
                     this._resetSprite(this._wildSprite);
                     this._wildSprite.setPokemon(p1, false);
                     this._animateSendIn(this._wildSprite, false);
-                    this._msgWindow.setText(p1.name + ' salio al combate!');
+                    var p1Spike = this._applySpikesTo(p1, 'enemy');
+                    this._msgWindow.setText(p1.name + ' salio al combate!' + (p1Spike ? ' ' + p1Spike : ''));
                     this._waitCount = 40;
                     this._state = 'playerCommand';
                 } else if (wp2 && !PMZ.Pokemon.isFainted(wp2)) {
                     // No replacement, but slot 2 alive: continue 1vN
-                    console.log('[PMZ] updateTrainerSendOut (slot1) no replacement, continuing with slot2');
                     this._state = 'playerCommand';
                 } else {
                     this._finishTrainerVictory();
@@ -3609,7 +4425,6 @@ Scene_PMZ_Battle.prototype.updateTrainerSendOut = function() {
             } else if (slot2Empty) {
                 // Slot 2 empty, slot 1 alive. Send to slot 2, exclude slot 1.
                 var p2b = PMZ.Battle.sendNextTrainerPokemon(wp1);
-                console.log('[PMZ] updateTrainerSendOut (slot2) p2=' + (p2b ? p2b.name : 'null'));
                 if (p2b) {
                     PMZ.Battle._wildPokemon2 = p2b;
                     if (this._wildHP2) this._wildHP2.setPokemon(p2b);
@@ -3618,11 +4433,11 @@ Scene_PMZ_Battle.prototype.updateTrainerSendOut = function() {
                         this._wildSprite2.setPokemon(p2b, false);
                         this._animateSendIn(this._wildSprite2, false);
                     }
-                    this._msgWindow.setText(p2b.name + ' salio al combate!');
+                    var p2Spike = this._applySpikesTo(p2b, 'enemy');
+                    this._msgWindow.setText(p2b.name + ' salio al combate!' + (p2Spike ? ' ' + p2Spike : ''));
                     this._waitCount = 40;
                     this._state = 'playerCommand';
                 } else if (wp1 && !PMZ.Pokemon.isFainted(wp1)) {
-                    console.log('[PMZ] updateTrainerSendOut (slot2) no replacement, continuing with slot1');
                     this._state = 'playerCommand';
                 } else {
                     this._finishTrainerVictory();
@@ -3691,6 +4506,7 @@ Scene_PMZ_Battle.prototype.updateDefeat = function() {
 };
 
 Scene_PMZ_Battle.prototype.updateEndBattle = function() {
+    if (PMZ.BattleCore.applyPickup) PMZ.BattleCore.applyPickup();
     // Clear active mechanics on all player Pokemon
     var party = $gamePMZ ? $gamePMZ.party() : [];
     for (var i = 0; i < party.length; i++) {
@@ -3742,7 +4558,20 @@ Scene_PMZ_Battle.prototype._processBide = function(allPoke) {
     return PMZ.BattleCore.bide(allPoke);
 };
 
-// Helper: get sprite for a target Pokemon (supports double battle)
+// Habilidades de fin de turno (Mudar Piel, Boost de Velocidad, Dish/Dry Skin).
+// Aplica TODOS los efectos y devuelve el primer mensaje para mostrarlo, en vez
+// de cortar en el primero: si no, un Pokemon con Boost al final de la lista se
+// quedaria sin subir velocidad ese turno.
+Scene_PMZ_Battle.prototype._processAbilityTurnEnd = function(allPoke) {
+    var msgs = [];
+    for (var i = 0; i < allPoke.length; i++) {
+        var p = allPoke[i];
+        if (!p || PMZ.Pokemon.isFainted(p)) continue;
+        var m = PMZ.Abilities.endTurn(p);
+        if (m) msgs.push(m);
+    }
+    return msgs.join(' ');
+};
 Scene_PMZ_Battle.prototype._getTargetSprite = function(pkmn) {
     if (pkmn === PMZ.Battle._wildPokemon) return this._wildSprite;
     if (pkmn === PMZ.Battle._wildPokemon2) return this._wildSprite2 || this._wildSprite;
@@ -3773,7 +4602,6 @@ Scene_PMZ_Battle.prototype._getTargetHP = function(pkmn) {
             catch: Number(args.catchSwitch) || 0,
             defeatTarget: Number(args.defeatSwitch) || 0
         };
-        console.log('[PMZ] applySwitchesFromArgs winSwitch=' + args.winSwitch + ' -> win=' + sw.win + ' args=', JSON.stringify(args));
         var tgt = String(args.defeatTarget || '').toLowerCase().trim();
         sw._defeatTargetKey = tgt || null;
         PMZ.Battle.setBattleSwitches(sw);
@@ -3855,5 +4683,4 @@ Scene_PMZ_Battle.prototype._getTargetHP = function(pkmn) {
         PMZ.Battle.clearResult();
     });
 
-    console.log('[PMZ] Battle plugin loaded');
 })();
