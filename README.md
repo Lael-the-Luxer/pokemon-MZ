@@ -59,6 +59,13 @@ Por defecto está **desactivado en los 60 entrenadores**: instalar el plugin no 
 
 **1531 tests automatizados** verifican la lógica del motor (`npm test`) y `npm run validate` comprueba los datos (`PMZ/*.json`). Los tests de las versiones antiguas de mochila/EBDX están en `legacy/` (no se ejecutan): sus mediciones describían arte que ya no se usa, y ahora el test `tests/plugins_prod.test.js` valida que los plugins y recursos que el juego carga de verdad existen y cuadran. Funcional y estable hoy: puedes crear tu mapa, tus eventos y tener un juego jugable sin esperar a v1.0.
 
+## Discord
+para casos de informacion, Dudas, y demas pues puede encontrarme en el server de Discord
+.....
+For information, doubts, and more, you can find me on the Discord server
+
+Server de Discord: https://discord.gg/qcx262ukKV
+
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — detalle técnico y registro de cambios
